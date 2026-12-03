@@ -49,6 +49,9 @@ class PlaybookRepository:
     def get_by_id(self, playbook_id):
         """Playbook with its actions ordered by step_number.
 
+        Sprint 2 optimisation: the playbook and its actions are read with the same connection
+        (before, get_actions opened a second one).
+
         :param playbook_id: id of the playbook
         :type playbook_id: int
         :return: Playbook or None
@@ -57,15 +60,20 @@ class PlaybookRepository:
         conn = get_db()
         try:
             row = conn.execute("SELECT * FROM playbooks WHERE playbook_id = ?", (playbook_id,)).fetchone()
+            if row is None:
+                return None
+            actions = self.get_actions(playbook_id, conn)
         finally:
             conn.close()
-        if row is None:
-            return None
-        return Playbook(row, self.get_actions(playbook_id))
+        return Playbook(row, actions)
 
 
     def list(self, filters, limit, offset):
-        """List playbooks, newest first.
+        """List playbooks, newest first, with how many of their steps are completed.
+
+        Sprint 2 optimisation: the steps are counted by the database in the same query
+        (only for the playbooks on the page), instead of loading every step of every playbook
+        with one extra query each. The list endpoint only returns the counts, not the steps.
 
         :param filters: may contain incident_category, severity
         :type filters: dict
@@ -80,18 +88,23 @@ class PlaybookRepository:
         where, params = [], []
         for column in allowed:
             if column in filters:
-                where.append(f"{column} = ?")
+                where.append(f"p.{column} = ?")
                 params.append(filters[column])
         clause = " AND ".join(where) if where else "1=1"
         conn = get_db()
         try:
-            rows = conn.execute(f"SELECT * FROM playbooks WHERE {clause} "
-                                f"ORDER BY playbook_id DESC LIMIT ? OFFSET ?",
-                                params + [limit, offset]).fetchall()
-            total = conn.execute(f"SELECT COUNT(*) FROM playbooks WHERE {clause}", params).fetchone()[0]
+            rows = conn.execute(
+                f"SELECT p.*, "
+                f"(SELECT COUNT(*) FROM response_actions a WHERE a.playbook_id = p.playbook_id) AS step_total, "
+                f"(SELECT COUNT(*) FROM response_actions a WHERE a.playbook_id = p.playbook_id "
+                f"AND a.status = 'Completed') AS step_completed "
+                f"FROM playbooks p WHERE {clause} "
+                f"ORDER BY p.playbook_id DESC LIMIT ? OFFSET ?",
+                params + [limit, offset]).fetchall()
+            total = conn.execute(f"SELECT COUNT(*) FROM playbooks p WHERE {clause}", params).fetchone()[0]
         finally:
             conn.close()
-        return [Playbook(r, self.get_actions(r["playbook_id"])) for r in rows], total
+        return [Playbook(r, step_counts=(r["step_completed"], r["step_total"])) for r in rows], total
 
 
     def delete(self, playbook_id):
@@ -112,20 +125,26 @@ class PlaybookRepository:
 
 
     # ---------------------------------------------------------------- actions
-    def get_actions(self, playbook_id):
+    def get_actions(self, playbook_id, conn=None):
         """All actions of one playbook, in step order.
 
         :param playbook_id: id of the playbook
         :type playbook_id: int
+        :param conn: an open connection to reuse (get_by_id passes its own), defaults to None,
+            which opens and closes a new one
+        :type conn: sqlite3.Connection, optional
         :return: actions ORDER BY step_number
         :rtype: list[ResponseAction]
         """
-        conn = get_db()
+        own_connection = conn is None
+        if own_connection:
+            conn = get_db()
         try:
             rows = conn.execute("SELECT * FROM response_actions WHERE playbook_id = ? ORDER BY step_number",
                                 (playbook_id,)).fetchall()
         finally:
-            conn.close()
+            if own_connection:
+                conn.close()
         return [ResponseAction(r) for r in rows]
 
 
@@ -205,12 +224,17 @@ class PlaybookRepository:
         :type assigned_user_id: int or None
         :param completed_at: completion timestamp, or None while not completed
         :type completed_at: str or None
+        :return: the action after the update (RETURNING gives back the row, so the route does
+            not read it again), or None if it does not exist
+        :rtype: ResponseAction or None
         """
         conn = get_db()
         try:
-            conn.execute("UPDATE response_actions SET status = ?, assigned_user_id = ?, completed_at = ? "
-                         "WHERE action_id = ?", (status, assigned_user_id, completed_at, action_id))
+            rows = conn.execute("UPDATE response_actions SET status = ?, assigned_user_id = ?, completed_at = ? "
+                                "WHERE action_id = ? RETURNING *",
+                                (status, assigned_user_id, completed_at, action_id)).fetchall()
             conn.commit()
         finally:
             conn.close()
+        return ResponseAction(rows[0]) if rows else None
 

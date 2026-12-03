@@ -201,9 +201,12 @@ def add_response_action(playbook_id):
         notify(assigned_user_id, "Response step assigned to you",
                f"Step {step_number} of playbook '{playbook.name}': {description}",
                "System Notification", playbook.severity)
+    # Sprint 2 optimisation: read the playbook once; the new action is one of its steps,
+    # so it is not read again separately
+    updated = repo.get_by_id(playbook_id)
+    action = next(a for a in updated.actions if a.action_id == action_id)
     return success("Response action added successfully",
-                   {"action": repo.get_action(action_id).to_dict(),
-                    "playbook": repo.get_by_id(playbook_id).to_dict()}, 201)
+                   {"action": action.to_dict(), "playbook": updated.to_dict()}, 201)
 
 
 
@@ -277,7 +280,9 @@ def update_action_status(action_id):
     if new_status == action.status and assigned_user_id == action.assigned_user_id:
         return success("No changes: the values sent are the same as the stored ones", action.to_dict())
 
-    repo.update_action(action_id, new_status, assigned_user_id, completed_at)
+    updated = repo.update_action(action_id, new_status, assigned_user_id, completed_at)   # Sprint 2: no re-read
+    if updated is None:   # the playbook (and its steps) was deleted after the action was read above
+        return not_found(f"Response action with id {action_id} not found")
     me = g.current_user
     log_event(user_id=me["user_id"], action="RESPONSE_ACTION_UPDATED",
               description=f"'{me['username']}' updated step {action.step_number} (action #{action_id}) "
@@ -288,7 +293,7 @@ def update_action_status(action_id):
         notify(assigned_user_id, "Response step assigned to you",
                f"Step {action.step_number} of playbook #{action.playbook_id}: {action.description}",
                "System Notification", "Medium")
-    return success("Response action updated successfully", repo.get_action(action_id).to_dict(),
+    return success("Response action updated successfully", updated.to_dict(),
                    previous_status=action.status)
 
 

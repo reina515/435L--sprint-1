@@ -63,9 +63,22 @@ def test_list_filters_and_counts(repo):
     assert total == 2 and len(playbooks) == 1
 
 
+def test_list_counts_the_steps_without_loading_them(repo):
+    playbook_id = create(repo)
+    ids = [repo.add_action(playbook_id, f"Step {s}", s, None) for s in (1, 2, 3)]
+    repo.update_action(ids[0], "Completed", None, "2026-12-01 10:00:00")
+    create(repo)                                          # a playbook without steps
+    playbooks, _ = repo.list({}, 10, 0)
+    assert [p.progress() for p in playbooks] == [{"completed": 0, "total": 0},
+                                                 {"completed": 1, "total": 3}]
+    assert all(p.actions == [] for p in playbooks)
+
+
 def test_update_action_and_read_it_back(repo):
     playbook_id = create(repo)
     action_id = repo.add_action(playbook_id, "Isolate host", 1, 2)
-    repo.update_action(action_id, "In Progress", 5, None)
+    returned = repo.update_action(action_id, "In Progress", 5, None)
     stored = repo.get_action(action_id)
     assert (stored.status, stored.assigned_user_id, stored.completed_at) == ("In Progress", 5, None)
+    assert returned.to_dict() == stored.to_dict()
+    assert repo.update_action(999, "In Progress", None, None) is None

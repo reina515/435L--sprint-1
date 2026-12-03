@@ -50,3 +50,11 @@ def test_to_dict_with_and_without_actions():
     assert pb.to_dict()["actions"][0]["step_number"] == 1
     summary = pb.to_dict(include_actions=False)
     assert "actions" not in summary and summary["action_count"] == 1
+
+
+def test_step_counts_from_the_database_give_the_same_summary_as_the_actions():
+    with_actions = playbook([action(1, "Completed"), action(2, "In Progress"), action(3)])
+    counted = Playbook({"playbook_id": 1, "name": "Malware", "description": "Contain malware",
+                        "incident_category": "Malware", "severity": "High", "created_by": 1,
+                        "created_at": "2026-12-01 09:00:00"}, step_counts=(1, 3))
+    assert counted.to_dict(include_actions=False) == with_actions.to_dict(include_actions=False)
