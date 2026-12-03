@@ -1,0 +1,14 @@
+# coverage.py settings for the Security Playbook and Response Automation Service (Sprint 2, Hayam Itani).
+# Measures the service code only: the tests themselves are left out.
+[run]
+source = playbook_service
+omit =
+    */tests/*
+    */build.py
+
+[report]
+show_missing = True
+skip_empty = True
+
+[html]
+directory = target/reports/coverage_html
