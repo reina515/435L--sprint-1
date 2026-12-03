@@ -1,0 +1,2565 @@
+{
+	"info": {
+		"_postman_id": "804f7af6-c19c-479a-96ab-2129829477a8",
+		"name": "Sprint2 - HTTP status codes (Hayam Itani)",
+		"description": "**Student:** Hayam Itani\n\nSprint 2 - HTTP status codes for Incident Management (3), Threat Intelligence (4) and Security Playbook (9): 400, 401, 403, 404, 503 and 500, one request per service for each code.\n\n**Before running:**\n1. Start the services on a fresh database (`database/seed.py`) with the test assets added (see the README).\n2. Select the environment **Sprint1 local (Hayam Itani)**.\n3. Run folders 0 to 4 in order.\n4. Stop only the Users service, then run folder 5 (503).\n5. Make the database file read-only, then run folder 6 (500). Make it writable again afterwards.\n\nEach request has a description, a status-code test and a saved example response.",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"item": [
+		{
+			"name": "0 - Setup",
+			"description": "**Student:** Hayam Itani\n\nLogs in with the seeded accounts and creates the incident and the playbook that the 503 requests use.",
+			"item": [
+				{
+					"name": "Login as admin",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 200 OK\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"if (pm.response.code === 200) {",
+									"    const data = pm.response.json().data;",
+									"    pm.environment.set(\"token_admin\", data.token);",
+									"    pm.environment.set(\"admin_id\", data.user.user_id);",
+									"}"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\"username\": \"admin\", \"password\": \"Admin@12345\"}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{users_url}}/users/login",
+							"host": [
+								"{{users_url}}"
+							],
+							"path": [
+								"users",
+								"login"
+							]
+						},
+						"auth": {
+							"type": "noauth"
+						},
+						"description": "**Student:** Hayam Itani\n\nLogs in as the seeded **admin** account on the Users service (built by Reina) and saves `token_admin` and `admin_id` in the environment for the requests below.\n\n**Expected:** `200 OK`"
+					},
+					"response": []
+				},
+				{
+					"name": "Login as analyst",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 200 OK\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"if (pm.response.code === 200) {",
+									"    const data = pm.response.json().data;",
+									"    pm.environment.set(\"token_analyst\", data.token);",
+									"    pm.environment.set(\"analyst_id\", data.user.user_id);",
+									"}"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\"username\": \"analyst\", \"password\": \"Analyst@12345\"}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{users_url}}/users/login",
+							"host": [
+								"{{users_url}}"
+							],
+							"path": [
+								"users",
+								"login"
+							]
+						},
+						"auth": {
+							"type": "noauth"
+						},
+						"description": "**Student:** Hayam Itani\n\nLogs in as the seeded **analyst** account on the Users service (built by Reina) and saves `token_analyst` and `analyst_id` in the environment for the requests below.\n\n**Expected:** `200 OK`"
+					},
+					"response": []
+				},
+				{
+					"name": "Login as employee",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 200 OK\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"if (pm.response.code === 200) {",
+									"    const data = pm.response.json().data;",
+									"    pm.environment.set(\"token_employee\", data.token);",
+									"    pm.environment.set(\"employee_id\", data.user.user_id);",
+									"}"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\"username\": \"employee\", \"password\": \"Employee@12345\"}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{users_url}}/users/login",
+							"host": [
+								"{{users_url}}"
+							],
+							"path": [
+								"users",
+								"login"
+							]
+						},
+						"auth": {
+							"type": "noauth"
+						},
+						"description": "**Student:** Hayam Itani\n\nLogs in as the seeded **employee** account on the Users service (built by Reina) and saves `token_employee` and `employee_id` in the environment for the requests below.\n\n**Expected:** `200 OK`"
+					},
+					"response": []
+				},
+				{
+					"name": "Login as auditor",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 200 OK\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"if (pm.response.code === 200) {",
+									"    const data = pm.response.json().data;",
+									"    pm.environment.set(\"token_auditor\", data.token);",
+									"    pm.environment.set(\"auditor_id\", data.user.user_id);",
+									"}"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\"username\": \"auditor\", \"password\": \"Auditor@12345\"}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{users_url}}/users/login",
+							"host": [
+								"{{users_url}}"
+							],
+							"path": [
+								"users",
+								"login"
+							]
+						},
+						"auth": {
+							"type": "noauth"
+						},
+						"description": "**Student:** Hayam Itani\n\nLogs in as the seeded **auditor** account on the Users service (built by Reina) and saves `token_auditor` and `auditor_id` in the environment for the requests below.\n\n**Expected:** `200 OK`"
+					},
+					"response": []
+				},
+				{
+					"name": "Create incident",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 201 Created\", function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"if (pm.response.code === 201) {",
+									"    pm.environment.set(\"incident_id\", pm.response.json().data.incident_id);",
+									"}"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "{{incidents_url}}/incidents",
+							"host": [
+								"{{incidents_url}}"
+							],
+							"path": [
+								"incidents"
+							]
+						},
+						"description": "**Student:** Hayam Itani\n\nCreates the incident used by the 503 request.\n\n**Expected:** `201 Created`",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{token_admin}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\"title\": \"Suspicious login from a new country\", \"description\": \"Several failed logins followed by a successful one from an unknown IP address\", \"category\": \"Unauthorized Access\", \"severity\": \"High\", \"asset_id\": 1}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": [
+						{
+							"name": "Create incident",
+							"originalRequest": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\"title\": \"Suspicious login from a new country\", \"description\": \"Several failed logins followed by a successful one from an unknown IP address\", \"category\": \"Unauthorized Access\", \"severity\": \"High\", \"asset_id\": 1}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{incidents_url}}/incidents",
+									"host": [
+										"{{incidents_url}}"
+									],
+									"path": [
+										"incidents"
+									]
+								}
+							},
+							"status": "CREATED",
+							"code": 201,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Server",
+									"value": "Werkzeug/3.1.9 Python/3.11.9"
+								},
+								{
+									"key": "Date",
+									"value": "Thu, 03 Dec 2026 20:02:28 GMT"
+								},
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								},
+								{
+									"key": "Content-Length",
+									"value": "460"
+								},
+								{
+									"key": "X-Student-Name",
+									"value": "Hayam Itani"
+								},
+								{
+									"key": "X-Service-Name",
+									"value": "Incident Management Service"
+								},
+								{
+									"key": "X-Content-Type-Options",
+									"value": "nosniff"
+								},
+								{
+									"key": "X-Frame-Options",
+									"value": "DENY"
+								},
+								{
+									"key": "Cache-Control",
+									"value": "no-store"
+								},
+								{
+									"key": "Connection",
+									"value": "close"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"status\": \"success\",\n    \"message\": \"Incident created successfully\",\n    \"data\": {\n        \"incident_id\": 1,\n        \"title\": \"Suspicious login from a new country\",\n        \"description\": \"Several failed logins followed by a successful one from an unknown IP address\",\n        \"category\": \"Unauthorized Access\",\n        \"severity\": \"High\",\n        \"reporter_id\": 1,\n        \"asset_id\": 1,\n        \"assigned_analyst_id\": null,\n        \"status\": \"Open\",\n        \"next_allowed_status\": \"Under Investigation\",\n        \"created_at\": \"2026-12-03 20:02:28\",\n        \"resolved_at\": null,\n        \"notes\": []\n    }\n}"
+						}
+					]
+				},
+				{
+					"name": "Create playbook",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 201 Created\", function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"if (pm.response.code === 201) {",
+									"    pm.environment.set(\"playbook_id\", pm.response.json().data.playbook_id);",
+									"}"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "{{playbooks_url}}/playbooks",
+							"host": [
+								"{{playbooks_url}}"
+							],
+							"path": [
+								"playbooks"
+							]
+						},
+						"description": "**Student:** Hayam Itani\n\nCreates the playbook used by the 503 request.\n\n**Expected:** `201 Created`",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{token_admin}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\"name\": \"Account compromise response\", \"description\": \"Steps to contain a compromised account\", \"incident_category\": \"Account Compromise\", \"severity\": \"High\"}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": [
+						{
+							"name": "Create playbook",
+							"originalRequest": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\"name\": \"Account compromise response\", \"description\": \"Steps to contain a compromised account\", \"incident_category\": \"Account Compromise\", \"severity\": \"High\"}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{playbooks_url}}/playbooks",
+									"host": [
+										"{{playbooks_url}}"
+									],
+									"path": [
+										"playbooks"
+									]
+								}
+							},
+							"status": "CREATED",
+							"code": 201,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Server",
+									"value": "Werkzeug/3.1.9 Python/3.11.9"
+								},
+								{
+									"key": "Date",
+									"value": "Thu, 03 Dec 2026 20:02:28 GMT"
+								},
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								},
+								{
+									"key": "Content-Length",
+									"value": "356"
+								},
+								{
+									"key": "X-Student-Name",
+									"value": "Hayam Itani"
+								},
+								{
+									"key": "X-Service-Name",
+									"value": "Security Playbook and Response Automation Service"
+								},
+								{
+									"key": "X-Content-Type-Options",
+									"value": "nosniff"
+								},
+								{
+									"key": "X-Frame-Options",
+									"value": "DENY"
+								},
+								{
+									"key": "Cache-Control",
+									"value": "no-store"
+								},
+								{
+									"key": "Connection",
+									"value": "close"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"status\": \"success\",\n    \"message\": \"Playbook created successfully\",\n    \"data\": {\n        \"playbook_id\": 1,\n        \"name\": \"Account compromise response\",\n        \"description\": \"Steps to contain a compromised account\",\n        \"incident_category\": \"Account Compromise\",\n        \"severity\": \"High\",\n        \"created_by\": 1,\n        \"created_at\": \"2026-12-03 20:02:28\",\n        \"action_count\": 0,\n        \"progress\": {\n            \"completed\": 0,\n            \"total\": 0\n        },\n        \"actions\": []\n    }\n}"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "1 - 400 Bad Request",
+			"description": "**Student:** Hayam Itani\n\nThe request itself is wrong: an invalid value in the body.",
+			"item": [
+				{
+					"name": "Incident - invalid severity",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 400 Bad Request\", function () {",
+									"    pm.response.to.have.status(400);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "{{incidents_url}}/incidents",
+							"host": [
+								"{{incidents_url}}"
+							],
+							"path": [
+								"incidents"
+							]
+						},
+						"description": "**Student:** Hayam Itani\n\n`severity` must be Low, Medium, High or Critical.\n\n**Expected:** `400 Bad Request`",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{token_admin}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\"title\": \"Suspicious login from a new country\", \"description\": \"Several failed logins followed by a successful one from an unknown IP address\", \"category\": \"Unauthorized Access\", \"severity\": \"Extreme\", \"asset_id\": 1}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": [
+						{
+							"name": "Incident - invalid severity",
+							"originalRequest": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\"title\": \"Suspicious login from a new country\", \"description\": \"Several failed logins followed by a successful one from an unknown IP address\", \"category\": \"Unauthorized Access\", \"severity\": \"Extreme\", \"asset_id\": 1}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{incidents_url}}/incidents",
+									"host": [
+										"{{incidents_url}}"
+									],
+									"path": [
+										"incidents"
+									]
+								}
+							},
+							"status": "BAD REQUEST",
+							"code": 400,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Server",
+									"value": "Werkzeug/3.1.9 Python/3.11.9"
+								},
+								{
+									"key": "Date",
+									"value": "Thu, 03 Dec 2026 20:02:38 GMT"
+								},
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								},
+								{
+									"key": "Content-Length",
+									"value": "93"
+								},
+								{
+									"key": "X-Student-Name",
+									"value": "Hayam Itani"
+								},
+								{
+									"key": "X-Service-Name",
+									"value": "Incident Management Service"
+								},
+								{
+									"key": "X-Content-Type-Options",
+									"value": "nosniff"
+								},
+								{
+									"key": "X-Frame-Options",
+									"value": "DENY"
+								},
+								{
+									"key": "Cache-Control",
+									"value": "no-store"
+								},
+								{
+									"key": "Connection",
+									"value": "close"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"status\": \"error\",\n    \"message\": \"Invalid severity. Allowed values: Low, Medium, High, Critical\"\n}"
+						}
+					]
+				},
+				{
+					"name": "Threat - invalid IP address",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 400 Bad Request\", function () {",
+									"    pm.response.to.have.status(400);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "{{threats_url}}/threats",
+							"host": [
+								"{{threats_url}}"
+							],
+							"path": [
+								"threats"
+							]
+						},
+						"description": "**Student:** Hayam Itani\n\nAn `IP Address` indicator must be a valid IPv4 or IPv6 address.\n\n**Expected:** `400 Bad Request`",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{token_admin}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\"threat_type\": \"IP Address\", \"threat_value\": \"999.1.1.1\", \"description\": \"Source of repeated failed logins\", \"severity\": \"High\", \"source\": \"Internal SOC\"}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": [
+						{
+							"name": "Threat - invalid IP address",
+							"originalRequest": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\"threat_type\": \"IP Address\", \"threat_value\": \"999.1.1.1\", \"description\": \"Source of repeated failed logins\", \"severity\": \"High\", \"source\": \"Internal SOC\"}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{threats_url}}/threats",
+									"host": [
+										"{{threats_url}}"
+									],
+									"path": [
+										"threats"
+									]
+								}
+							},
+							"status": "BAD REQUEST",
+							"code": 400,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Server",
+									"value": "Werkzeug/3.1.9 Python/3.11.9"
+								},
+								{
+									"key": "Date",
+									"value": "Thu, 03 Dec 2026 20:02:38 GMT"
+								},
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								},
+								{
+									"key": "Content-Length",
+									"value": "63"
+								},
+								{
+									"key": "X-Student-Name",
+									"value": "Hayam Itani"
+								},
+								{
+									"key": "X-Service-Name",
+									"value": "Threat Intelligence Service"
+								},
+								{
+									"key": "X-Content-Type-Options",
+									"value": "nosniff"
+								},
+								{
+									"key": "X-Frame-Options",
+									"value": "DENY"
+								},
+								{
+									"key": "Cache-Control",
+									"value": "no-store"
+								},
+								{
+									"key": "Connection",
+									"value": "close"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"status\": \"error\",\n    \"message\": \"Invalid IP address: '999.1.1.1'\"\n}"
+						}
+					]
+				},
+				{
+					"name": "Playbook - invalid incident category",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 400 Bad Request\", function () {",
+									"    pm.response.to.have.status(400);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "{{playbooks_url}}/playbooks",
+							"host": [
+								"{{playbooks_url}}"
+							],
+							"path": [
+								"playbooks"
+							]
+						},
+						"description": "**Student:** Hayam Itani\n\n`incident_category` must be one of the incident categories.\n\n**Expected:** `400 Bad Request`",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{token_admin}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\"name\": \"Account compromise response\", \"description\": \"Steps to contain a compromised account\", \"incident_category\": \"Weather\", \"severity\": \"High\"}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": [
+						{
+							"name": "Playbook - invalid incident category",
+							"originalRequest": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\"name\": \"Account compromise response\", \"description\": \"Steps to contain a compromised account\", \"incident_category\": \"Weather\", \"severity\": \"High\"}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{playbooks_url}}/playbooks",
+									"host": [
+										"{{playbooks_url}}"
+									],
+									"path": [
+										"playbooks"
+									]
+								}
+							},
+							"status": "BAD REQUEST",
+							"code": 400,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Server",
+									"value": "Werkzeug/3.1.9 Python/3.11.9"
+								},
+								{
+									"key": "Date",
+									"value": "Thu, 03 Dec 2026 20:02:38 GMT"
+								},
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								},
+								{
+									"key": "Content-Length",
+									"value": "173"
+								},
+								{
+									"key": "X-Student-Name",
+									"value": "Hayam Itani"
+								},
+								{
+									"key": "X-Service-Name",
+									"value": "Security Playbook and Response Automation Service"
+								},
+								{
+									"key": "X-Content-Type-Options",
+									"value": "nosniff"
+								},
+								{
+									"key": "X-Frame-Options",
+									"value": "DENY"
+								},
+								{
+									"key": "Cache-Control",
+									"value": "no-store"
+								},
+								{
+									"key": "Connection",
+									"value": "close"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"status\": \"error\",\n    \"message\": \"Invalid incident_category. Allowed values: Malware, Phishing, Unauthorized Access, Data Leakage, Denial of Service, Account Compromise, Other\"\n}"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "2 - 401 Unauthorized",
+			"description": "**Student:** Hayam Itani\n\nNo token: the caller is not logged in. The attempt is written to the audit log.",
+			"item": [
+				{
+					"name": "Incidents - no token",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 401 Unauthorized\", function () {",
+									"    pm.response.to.have.status(401);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{incidents_url}}/incidents",
+							"host": [
+								"{{incidents_url}}"
+							],
+							"path": [
+								"incidents"
+							]
+						},
+						"description": "**Student:** Hayam Itani\n\nListing incidents without an Authorization header.\n\n**Expected:** `401 Unauthorized`",
+						"auth": {
+							"type": "noauth"
+						}
+					},
+					"response": [
+						{
+							"name": "Incidents - no token",
+							"originalRequest": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{incidents_url}}/incidents",
+									"host": [
+										"{{incidents_url}}"
+									],
+									"path": [
+										"incidents"
+									]
+								}
+							},
+							"status": "UNAUTHORIZED",
+							"code": 401,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Server",
+									"value": "Werkzeug/3.1.9 Python/3.11.9"
+								},
+								{
+									"key": "Date",
+									"value": "Thu, 03 Dec 2026 20:02:45 GMT"
+								},
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								},
+								{
+									"key": "Content-Length",
+									"value": "93"
+								},
+								{
+									"key": "X-Student-Name",
+									"value": "Hayam Itani"
+								},
+								{
+									"key": "X-Service-Name",
+									"value": "Incident Management Service"
+								},
+								{
+									"key": "X-Content-Type-Options",
+									"value": "nosniff"
+								},
+								{
+									"key": "X-Frame-Options",
+									"value": "DENY"
+								},
+								{
+									"key": "Cache-Control",
+									"value": "no-store"
+								},
+								{
+									"key": "Connection",
+									"value": "close"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"status\": \"error\",\n    \"message\": \"Authentication required: send 'Authorization: Bearer <token>'\"\n}"
+						}
+					]
+				},
+				{
+					"name": "Threats - no token",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 401 Unauthorized\", function () {",
+									"    pm.response.to.have.status(401);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{threats_url}}/threats",
+							"host": [
+								"{{threats_url}}"
+							],
+							"path": [
+								"threats"
+							]
+						},
+						"description": "**Student:** Hayam Itani\n\nListing threat indicators without an Authorization header.\n\n**Expected:** `401 Unauthorized`",
+						"auth": {
+							"type": "noauth"
+						}
+					},
+					"response": [
+						{
+							"name": "Threats - no token",
+							"originalRequest": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{threats_url}}/threats",
+									"host": [
+										"{{threats_url}}"
+									],
+									"path": [
+										"threats"
+									]
+								}
+							},
+							"status": "UNAUTHORIZED",
+							"code": 401,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Server",
+									"value": "Werkzeug/3.1.9 Python/3.11.9"
+								},
+								{
+									"key": "Date",
+									"value": "Thu, 03 Dec 2026 20:02:45 GMT"
+								},
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								},
+								{
+									"key": "Content-Length",
+									"value": "93"
+								},
+								{
+									"key": "X-Student-Name",
+									"value": "Hayam Itani"
+								},
+								{
+									"key": "X-Service-Name",
+									"value": "Threat Intelligence Service"
+								},
+								{
+									"key": "X-Content-Type-Options",
+									"value": "nosniff"
+								},
+								{
+									"key": "X-Frame-Options",
+									"value": "DENY"
+								},
+								{
+									"key": "Cache-Control",
+									"value": "no-store"
+								},
+								{
+									"key": "Connection",
+									"value": "close"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"status\": \"error\",\n    \"message\": \"Authentication required: send 'Authorization: Bearer <token>'\"\n}"
+						}
+					]
+				},
+				{
+					"name": "Playbooks - no token",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 401 Unauthorized\", function () {",
+									"    pm.response.to.have.status(401);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{playbooks_url}}/playbooks",
+							"host": [
+								"{{playbooks_url}}"
+							],
+							"path": [
+								"playbooks"
+							]
+						},
+						"description": "**Student:** Hayam Itani\n\nListing playbooks without an Authorization header.\n\n**Expected:** `401 Unauthorized`",
+						"auth": {
+							"type": "noauth"
+						}
+					},
+					"response": [
+						{
+							"name": "Playbooks - no token",
+							"originalRequest": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{playbooks_url}}/playbooks",
+									"host": [
+										"{{playbooks_url}}"
+									],
+									"path": [
+										"playbooks"
+									]
+								}
+							},
+							"status": "UNAUTHORIZED",
+							"code": 401,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Server",
+									"value": "Werkzeug/3.1.9 Python/3.11.9"
+								},
+								{
+									"key": "Date",
+									"value": "Thu, 03 Dec 2026 20:02:45 GMT"
+								},
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								},
+								{
+									"key": "Content-Length",
+									"value": "93"
+								},
+								{
+									"key": "X-Student-Name",
+									"value": "Hayam Itani"
+								},
+								{
+									"key": "X-Service-Name",
+									"value": "Security Playbook and Response Automation Service"
+								},
+								{
+									"key": "X-Content-Type-Options",
+									"value": "nosniff"
+								},
+								{
+									"key": "X-Frame-Options",
+									"value": "DENY"
+								},
+								{
+									"key": "Cache-Control",
+									"value": "no-store"
+								},
+								{
+									"key": "Connection",
+									"value": "close"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"status\": \"error\",\n    \"message\": \"Authentication required: send 'Authorization: Bearer <token>'\"\n}"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "3 - 403 Forbidden",
+			"description": "**Student:** Hayam Itani\n\nLogged in, but the role does not have the permission. The attempt is written to the audit log.",
+			"item": [
+				{
+					"name": "Incident - auditor tries to report one",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 403 Forbidden\", function () {",
+									"    pm.response.to.have.status(403);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "{{incidents_url}}/incidents",
+							"host": [
+								"{{incidents_url}}"
+							],
+							"path": [
+								"incidents"
+							]
+						},
+						"description": "**Student:** Hayam Itani\n\nAuditors can read incidents but cannot report them.\n\n**Expected:** `403 Forbidden`",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{token_auditor}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\"title\": \"Suspicious login from a new country\", \"description\": \"Several failed logins followed by a successful one from an unknown IP address\", \"category\": \"Unauthorized Access\", \"severity\": \"High\", \"asset_id\": 1}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": [
+						{
+							"name": "Incident - auditor tries to report one",
+							"originalRequest": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\"title\": \"Suspicious login from a new country\", \"description\": \"Several failed logins followed by a successful one from an unknown IP address\", \"category\": \"Unauthorized Access\", \"severity\": \"High\", \"asset_id\": 1}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{incidents_url}}/incidents",
+									"host": [
+										"{{incidents_url}}"
+									],
+									"path": [
+										"incidents"
+									]
+								}
+							},
+							"status": "FORBIDDEN",
+							"code": 403,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Server",
+									"value": "Werkzeug/3.1.9 Python/3.11.9"
+								},
+								{
+									"key": "Date",
+									"value": "Thu, 03 Dec 2026 20:02:52 GMT"
+								},
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								},
+								{
+									"key": "Content-Length",
+									"value": "87"
+								},
+								{
+									"key": "X-Student-Name",
+									"value": "Hayam Itani"
+								},
+								{
+									"key": "X-Service-Name",
+									"value": "Incident Management Service"
+								},
+								{
+									"key": "X-Content-Type-Options",
+									"value": "nosniff"
+								},
+								{
+									"key": "X-Frame-Options",
+									"value": "DENY"
+								},
+								{
+									"key": "Cache-Control",
+									"value": "no-store"
+								},
+								{
+									"key": "Connection",
+									"value": "close"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"status\": \"error\",\n    \"message\": \"User does not have permission to perform this operation\"\n}"
+						}
+					]
+				},
+				{
+					"name": "Threat - analyst tries to delete one",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 403 Forbidden\", function () {",
+									"    pm.response.to.have.status(403);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "{{threats_url}}/threats/1",
+							"host": [
+								"{{threats_url}}"
+							],
+							"path": [
+								"threats",
+								"1"
+							]
+						},
+						"description": "**Student:** Hayam Itani\n\nOnly administrators can delete threat indicators.\n\n**Expected:** `403 Forbidden`",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{token_analyst}}",
+									"type": "string"
+								}
+							]
+						}
+					},
+					"response": [
+						{
+							"name": "Threat - analyst tries to delete one",
+							"originalRequest": {
+								"method": "DELETE",
+								"header": [],
+								"url": {
+									"raw": "{{threats_url}}/threats/1",
+									"host": [
+										"{{threats_url}}"
+									],
+									"path": [
+										"threats",
+										"1"
+									]
+								}
+							},
+							"status": "FORBIDDEN",
+							"code": 403,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Server",
+									"value": "Werkzeug/3.1.9 Python/3.11.9"
+								},
+								{
+									"key": "Date",
+									"value": "Thu, 03 Dec 2026 20:02:52 GMT"
+								},
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								},
+								{
+									"key": "Content-Length",
+									"value": "87"
+								},
+								{
+									"key": "X-Student-Name",
+									"value": "Hayam Itani"
+								},
+								{
+									"key": "X-Service-Name",
+									"value": "Threat Intelligence Service"
+								},
+								{
+									"key": "X-Content-Type-Options",
+									"value": "nosniff"
+								},
+								{
+									"key": "X-Frame-Options",
+									"value": "DENY"
+								},
+								{
+									"key": "Cache-Control",
+									"value": "no-store"
+								},
+								{
+									"key": "Connection",
+									"value": "close"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"status\": \"error\",\n    \"message\": \"User does not have permission to perform this operation\"\n}"
+						}
+					]
+				},
+				{
+					"name": "Playbooks - employee tries to list them",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 403 Forbidden\", function () {",
+									"    pm.response.to.have.status(403);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{playbooks_url}}/playbooks",
+							"host": [
+								"{{playbooks_url}}"
+							],
+							"path": [
+								"playbooks"
+							]
+						},
+						"description": "**Student:** Hayam Itani\n\nRegular employees cannot read playbooks.\n\n**Expected:** `403 Forbidden`",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{token_employee}}",
+									"type": "string"
+								}
+							]
+						}
+					},
+					"response": [
+						{
+							"name": "Playbooks - employee tries to list them",
+							"originalRequest": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{playbooks_url}}/playbooks",
+									"host": [
+										"{{playbooks_url}}"
+									],
+									"path": [
+										"playbooks"
+									]
+								}
+							},
+							"status": "FORBIDDEN",
+							"code": 403,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Server",
+									"value": "Werkzeug/3.1.9 Python/3.11.9"
+								},
+								{
+									"key": "Date",
+									"value": "Thu, 03 Dec 2026 20:02:52 GMT"
+								},
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								},
+								{
+									"key": "Content-Length",
+									"value": "87"
+								},
+								{
+									"key": "X-Student-Name",
+									"value": "Hayam Itani"
+								},
+								{
+									"key": "X-Service-Name",
+									"value": "Security Playbook and Response Automation Service"
+								},
+								{
+									"key": "X-Content-Type-Options",
+									"value": "nosniff"
+								},
+								{
+									"key": "X-Frame-Options",
+									"value": "DENY"
+								},
+								{
+									"key": "Cache-Control",
+									"value": "no-store"
+								},
+								{
+									"key": "Connection",
+									"value": "close"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"status\": \"error\",\n    \"message\": \"User does not have permission to perform this operation\"\n}"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "4 - 404 Not Found",
+			"description": "**Student:** Hayam Itani\n\nThe id in the URL does not exist.",
+			"item": [
+				{
+					"name": "Incident - not found",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 404 Not Found\", function () {",
+									"    pm.response.to.have.status(404);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{incidents_url}}/incidents/99999",
+							"host": [
+								"{{incidents_url}}"
+							],
+							"path": [
+								"incidents",
+								"99999"
+							]
+						},
+						"description": "**Student:** Hayam Itani\n\nThere is no incident 99999.\n\n**Expected:** `404 Not Found`",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{token_admin}}",
+									"type": "string"
+								}
+							]
+						}
+					},
+					"response": [
+						{
+							"name": "Incident - not found",
+							"originalRequest": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{incidents_url}}/incidents/99999",
+									"host": [
+										"{{incidents_url}}"
+									],
+									"path": [
+										"incidents",
+										"99999"
+									]
+								}
+							},
+							"status": "NOT FOUND",
+							"code": 404,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Server",
+									"value": "Werkzeug/3.1.9 Python/3.11.9"
+								},
+								{
+									"key": "Date",
+									"value": "Thu, 03 Dec 2026 20:02:59 GMT"
+								},
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								},
+								{
+									"key": "Content-Length",
+									"value": "64"
+								},
+								{
+									"key": "X-Student-Name",
+									"value": "Hayam Itani"
+								},
+								{
+									"key": "X-Service-Name",
+									"value": "Incident Management Service"
+								},
+								{
+									"key": "X-Content-Type-Options",
+									"value": "nosniff"
+								},
+								{
+									"key": "X-Frame-Options",
+									"value": "DENY"
+								},
+								{
+									"key": "Cache-Control",
+									"value": "no-store"
+								},
+								{
+									"key": "Connection",
+									"value": "close"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"status\": \"error\",\n    \"message\": \"Incident with id 99999 not found\"\n}"
+						}
+					]
+				},
+				{
+					"name": "Threat - not found",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 404 Not Found\", function () {",
+									"    pm.response.to.have.status(404);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{threats_url}}/threats/99999",
+							"host": [
+								"{{threats_url}}"
+							],
+							"path": [
+								"threats",
+								"99999"
+							]
+						},
+						"description": "**Student:** Hayam Itani\n\nThere is no threat indicator 99999.\n\n**Expected:** `404 Not Found`",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{token_admin}}",
+									"type": "string"
+								}
+							]
+						}
+					},
+					"response": [
+						{
+							"name": "Threat - not found",
+							"originalRequest": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{threats_url}}/threats/99999",
+									"host": [
+										"{{threats_url}}"
+									],
+									"path": [
+										"threats",
+										"99999"
+									]
+								}
+							},
+							"status": "NOT FOUND",
+							"code": 404,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Server",
+									"value": "Werkzeug/3.1.9 Python/3.11.9"
+								},
+								{
+									"key": "Date",
+									"value": "Thu, 03 Dec 2026 20:02:59 GMT"
+								},
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								},
+								{
+									"key": "Content-Length",
+									"value": "72"
+								},
+								{
+									"key": "X-Student-Name",
+									"value": "Hayam Itani"
+								},
+								{
+									"key": "X-Service-Name",
+									"value": "Threat Intelligence Service"
+								},
+								{
+									"key": "X-Content-Type-Options",
+									"value": "nosniff"
+								},
+								{
+									"key": "X-Frame-Options",
+									"value": "DENY"
+								},
+								{
+									"key": "Cache-Control",
+									"value": "no-store"
+								},
+								{
+									"key": "Connection",
+									"value": "close"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"status\": \"error\",\n    \"message\": \"Threat indicator with id 99999 not found\"\n}"
+						}
+					]
+				},
+				{
+					"name": "Playbook - not found",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 404 Not Found\", function () {",
+									"    pm.response.to.have.status(404);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{playbooks_url}}/playbooks/99999",
+							"host": [
+								"{{playbooks_url}}"
+							],
+							"path": [
+								"playbooks",
+								"99999"
+							]
+						},
+						"description": "**Student:** Hayam Itani\n\nThere is no playbook 99999.\n\n**Expected:** `404 Not Found`",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{token_admin}}",
+									"type": "string"
+								}
+							]
+						}
+					},
+					"response": [
+						{
+							"name": "Playbook - not found",
+							"originalRequest": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{playbooks_url}}/playbooks/99999",
+									"host": [
+										"{{playbooks_url}}"
+									],
+									"path": [
+										"playbooks",
+										"99999"
+									]
+								}
+							},
+							"status": "NOT FOUND",
+							"code": 404,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Server",
+									"value": "Werkzeug/3.1.9 Python/3.11.9"
+								},
+								{
+									"key": "Date",
+									"value": "Thu, 03 Dec 2026 20:02:59 GMT"
+								},
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								},
+								{
+									"key": "Content-Length",
+									"value": "64"
+								},
+								{
+									"key": "X-Student-Name",
+									"value": "Hayam Itani"
+								},
+								{
+									"key": "X-Service-Name",
+									"value": "Security Playbook and Response Automation Service"
+								},
+								{
+									"key": "X-Content-Type-Options",
+									"value": "nosniff"
+								},
+								{
+									"key": "X-Frame-Options",
+									"value": "DENY"
+								},
+								{
+									"key": "Cache-Control",
+									"value": "no-store"
+								},
+								{
+									"key": "Connection",
+									"value": "close"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"status\": \"error\",\n    \"message\": \"Playbook with id 99999 not found\"\n}"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "5 - 503 Service Unavailable (Users service stopped)",
+			"description": "**Student:** Hayam Itani\n\nStop ONLY the Users service before running this folder. Requests that must check a user with the Users service answer 503 instead of failing.",
+			"item": [
+				{
+					"name": "Incident - assign while the Users service is down",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 503 Service Unavailable\", function () {",
+									"    pm.response.to.have.status(503);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "PUT",
+						"header": [],
+						"url": {
+							"raw": "{{incidents_url}}/incidents/{{incident_id}}/assign",
+							"host": [
+								"{{incidents_url}}"
+							],
+							"path": [
+								"incidents",
+								"{{incident_id}}",
+								"assign"
+							]
+						},
+						"description": "**Student:** Hayam Itani\n\nAssigning needs the Users service to check that the user is an active Security Analyst.\n\n**Expected:** `503 Service Unavailable`",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{token_admin}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\"analyst_id\": {{analyst_id}}}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": [
+						{
+							"name": "Incident - assign while the Users service is down",
+							"originalRequest": {
+								"method": "PUT",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\"analyst_id\": {{analyst_id}}}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{incidents_url}}/incidents/{{incident_id}}/assign",
+									"host": [
+										"{{incidents_url}}"
+									],
+									"path": [
+										"incidents",
+										"{{incident_id}}",
+										"assign"
+									]
+								}
+							},
+							"status": "SERVICE UNAVAILABLE",
+							"code": 503,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Server",
+									"value": "Werkzeug/3.1.9 Python/3.11.9"
+								},
+								{
+									"key": "Date",
+									"value": "Thu, 03 Dec 2026 20:03:08 GMT"
+								},
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								},
+								{
+									"key": "Content-Length",
+									"value": "87"
+								},
+								{
+									"key": "X-Student-Name",
+									"value": "Hayam Itani"
+								},
+								{
+									"key": "X-Service-Name",
+									"value": "Incident Management Service"
+								},
+								{
+									"key": "X-Content-Type-Options",
+									"value": "nosniff"
+								},
+								{
+									"key": "X-Frame-Options",
+									"value": "DENY"
+								},
+								{
+									"key": "Cache-Control",
+									"value": "no-store"
+								},
+								{
+									"key": "Connection",
+									"value": "close"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"status\": \"error\",\n    \"message\": \"Users service is unavailable, cannot verify the analyst\"\n}"
+						}
+					]
+				},
+				{
+					"name": "Playbook - assigned step while the Users service is down",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 503 Service Unavailable\", function () {",
+									"    pm.response.to.have.status(503);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "{{playbooks_url}}/playbooks/{{playbook_id}}/actions",
+							"host": [
+								"{{playbooks_url}}"
+							],
+							"path": [
+								"playbooks",
+								"{{playbook_id}}",
+								"actions"
+							]
+						},
+						"description": "**Student:** Hayam Itani\n\nAssigning a step needs the Users service to check that the user exists and is active.\n\n**Expected:** `503 Service Unavailable`",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{token_admin}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\"description\": \"Reset the password of the affected account\", \"step_number\": 1, \"assigned_user_id\": {{analyst_id}}}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": [
+						{
+							"name": "Playbook - assigned step while the Users service is down",
+							"originalRequest": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\"description\": \"Reset the password of the affected account\", \"step_number\": 1, \"assigned_user_id\": {{analyst_id}}}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{playbooks_url}}/playbooks/{{playbook_id}}/actions",
+									"host": [
+										"{{playbooks_url}}"
+									],
+									"path": [
+										"playbooks",
+										"{{playbook_id}}",
+										"actions"
+									]
+								}
+							},
+							"status": "SERVICE UNAVAILABLE",
+							"code": 503,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Server",
+									"value": "Werkzeug/3.1.9 Python/3.11.9"
+								},
+								{
+									"key": "Date",
+									"value": "Thu, 03 Dec 2026 20:03:10 GMT"
+								},
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								},
+								{
+									"key": "Content-Length",
+									"value": "93"
+								},
+								{
+									"key": "X-Student-Name",
+									"value": "Hayam Itani"
+								},
+								{
+									"key": "X-Service-Name",
+									"value": "Security Playbook and Response Automation Service"
+								},
+								{
+									"key": "X-Content-Type-Options",
+									"value": "nosniff"
+								},
+								{
+									"key": "X-Frame-Options",
+									"value": "DENY"
+								},
+								{
+									"key": "Cache-Control",
+									"value": "no-store"
+								},
+								{
+									"key": "Connection",
+									"value": "close"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"status\": \"error\",\n    \"message\": \"Users service is unavailable, cannot verify the assigned user\"\n}"
+						}
+					]
+				},
+				{
+					"name": "Threat - still added while the Users service is down",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 201 Created\", function () {",
+									"    pm.response.to.have.status(201);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "{{threats_url}}/threats",
+							"host": [
+								"{{threats_url}}"
+							],
+							"path": [
+								"threats"
+							]
+						},
+						"description": "**Student:** Hayam Itani\n\nThe Threat Intelligence service does not answer 503: it only needs the Users service to alert the analysts, which is best-effort, so the indicator is still saved (201) and the alert is skipped.\n\n**Expected:** `201 Created`",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{token_admin}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\"threat_type\": \"IP Address\", \"threat_value\": \"203.0.113.77\", \"description\": \"Source of repeated failed logins\", \"severity\": \"High\", \"source\": \"Internal SOC\"}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": [
+						{
+							"name": "Threat - still added while the Users service is down",
+							"originalRequest": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\"threat_type\": \"IP Address\", \"threat_value\": \"203.0.113.77\", \"description\": \"Source of repeated failed logins\", \"severity\": \"High\", \"source\": \"Internal SOC\"}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{threats_url}}/threats",
+									"host": [
+										"{{threats_url}}"
+									],
+									"path": [
+										"threats"
+									]
+								}
+							},
+							"status": "CREATED",
+							"code": 201,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Server",
+									"value": "Werkzeug/3.1.9 Python/3.11.9"
+								},
+								{
+									"key": "Date",
+									"value": "Thu, 03 Dec 2026 20:03:12 GMT"
+								},
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								},
+								{
+									"key": "Content-Length",
+									"value": "275"
+								},
+								{
+									"key": "X-Student-Name",
+									"value": "Hayam Itani"
+								},
+								{
+									"key": "X-Service-Name",
+									"value": "Threat Intelligence Service"
+								},
+								{
+									"key": "X-Content-Type-Options",
+									"value": "nosniff"
+								},
+								{
+									"key": "X-Frame-Options",
+									"value": "DENY"
+								},
+								{
+									"key": "Cache-Control",
+									"value": "no-store"
+								},
+								{
+									"key": "Connection",
+									"value": "close"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"status\": \"success\",\n    \"message\": \"Threat indicator added successfully\",\n    \"data\": {\n        \"threat_id\": 1,\n        \"threat_type\": \"IP Address\",\n        \"threat_value\": \"203.0.113.77\",\n        \"description\": \"Source of repeated failed logins\",\n        \"severity\": \"High\",\n        \"source\": \"Internal SOC\",\n        \"date_added\": \"2026-12-03 20:03:10\"\n    }\n}"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "6 - 500 Internal Server Error (database read-only)",
+			"description": "**Student:** Hayam Itani\n\nMake the database file read-only before running this folder. Saving fails inside the service; the client only gets a general 500 message and the real error is written to the service log.",
+			"item": [
+				{
+					"name": "Incident - database cannot be written",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 500 Internal Server Error\", function () {",
+									"    pm.response.to.have.status(500);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "{{incidents_url}}/incidents",
+							"host": [
+								"{{incidents_url}}"
+							],
+							"path": [
+								"incidents"
+							]
+						},
+						"description": "**Student:** Hayam Itani\n\nReporting an incident has to write to the database.\n\n**Expected:** `500 Internal Server Error`",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{token_admin}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\"title\": \"Suspicious login from a new country\", \"description\": \"Several failed logins followed by a successful one from an unknown IP address\", \"category\": \"Unauthorized Access\", \"severity\": \"High\", \"asset_id\": 1}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": [
+						{
+							"name": "Incident - database cannot be written",
+							"originalRequest": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\"title\": \"Suspicious login from a new country\", \"description\": \"Several failed logins followed by a successful one from an unknown IP address\", \"category\": \"Unauthorized Access\", \"severity\": \"High\", \"asset_id\": 1}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{incidents_url}}/incidents",
+									"host": [
+										"{{incidents_url}}"
+									],
+									"path": [
+										"incidents"
+									]
+								}
+							},
+							"status": "INTERNAL SERVER ERROR",
+							"code": 500,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Server",
+									"value": "Werkzeug/3.1.9 Python/3.11.9"
+								},
+								{
+									"key": "Date",
+									"value": "Thu, 03 Dec 2026 20:03:19 GMT"
+								},
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								},
+								{
+									"key": "Content-Length",
+									"value": "57"
+								},
+								{
+									"key": "X-Student-Name",
+									"value": "Hayam Itani"
+								},
+								{
+									"key": "X-Service-Name",
+									"value": "Incident Management Service"
+								},
+								{
+									"key": "X-Content-Type-Options",
+									"value": "nosniff"
+								},
+								{
+									"key": "X-Frame-Options",
+									"value": "DENY"
+								},
+								{
+									"key": "Cache-Control",
+									"value": "no-store"
+								},
+								{
+									"key": "Connection",
+									"value": "close"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"status\": \"error\",\n    \"message\": \"A database error occurred\"\n}"
+						}
+					]
+				},
+				{
+					"name": "Threat - database cannot be written",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 500 Internal Server Error\", function () {",
+									"    pm.response.to.have.status(500);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "{{threats_url}}/threats",
+							"host": [
+								"{{threats_url}}"
+							],
+							"path": [
+								"threats"
+							]
+						},
+						"description": "**Student:** Hayam Itani\n\nAdding an indicator has to write to the database.\n\n**Expected:** `500 Internal Server Error`",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{token_admin}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\"threat_type\": \"IP Address\", \"threat_value\": \"203.0.113.78\", \"description\": \"Source of repeated failed logins\", \"severity\": \"High\", \"source\": \"Internal SOC\"}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": [
+						{
+							"name": "Threat - database cannot be written",
+							"originalRequest": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\"threat_type\": \"IP Address\", \"threat_value\": \"203.0.113.78\", \"description\": \"Source of repeated failed logins\", \"severity\": \"High\", \"source\": \"Internal SOC\"}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{threats_url}}/threats",
+									"host": [
+										"{{threats_url}}"
+									],
+									"path": [
+										"threats"
+									]
+								}
+							},
+							"status": "INTERNAL SERVER ERROR",
+							"code": 500,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Server",
+									"value": "Werkzeug/3.1.9 Python/3.11.9"
+								},
+								{
+									"key": "Date",
+									"value": "Thu, 03 Dec 2026 20:03:19 GMT"
+								},
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								},
+								{
+									"key": "Content-Length",
+									"value": "57"
+								},
+								{
+									"key": "X-Student-Name",
+									"value": "Hayam Itani"
+								},
+								{
+									"key": "X-Service-Name",
+									"value": "Threat Intelligence Service"
+								},
+								{
+									"key": "X-Content-Type-Options",
+									"value": "nosniff"
+								},
+								{
+									"key": "X-Frame-Options",
+									"value": "DENY"
+								},
+								{
+									"key": "Cache-Control",
+									"value": "no-store"
+								},
+								{
+									"key": "Connection",
+									"value": "close"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"status\": \"error\",\n    \"message\": \"A database error occurred\"\n}"
+						}
+					]
+				},
+				{
+					"name": "Playbook - database cannot be written",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 500 Internal Server Error\", function () {",
+									"    pm.response.to.have.status(500);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "{{playbooks_url}}/playbooks",
+							"host": [
+								"{{playbooks_url}}"
+							],
+							"path": [
+								"playbooks"
+							]
+						},
+						"description": "**Student:** Hayam Itani\n\nCreating a playbook has to write to the database.\n\n**Expected:** `500 Internal Server Error`",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{token_admin}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\"name\": \"Phishing response\", \"description\": \"Steps to contain a compromised account\", \"incident_category\": \"Account Compromise\", \"severity\": \"High\"}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": [
+						{
+							"name": "Playbook - database cannot be written",
+							"originalRequest": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\"name\": \"Phishing response\", \"description\": \"Steps to contain a compromised account\", \"incident_category\": \"Account Compromise\", \"severity\": \"High\"}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{playbooks_url}}/playbooks",
+									"host": [
+										"{{playbooks_url}}"
+									],
+									"path": [
+										"playbooks"
+									]
+								}
+							},
+							"status": "INTERNAL SERVER ERROR",
+							"code": 500,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Server",
+									"value": "Werkzeug/3.1.9 Python/3.11.9"
+								},
+								{
+									"key": "Date",
+									"value": "Thu, 03 Dec 2026 20:03:19 GMT"
+								},
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								},
+								{
+									"key": "Content-Length",
+									"value": "57"
+								},
+								{
+									"key": "X-Student-Name",
+									"value": "Hayam Itani"
+								},
+								{
+									"key": "X-Service-Name",
+									"value": "Security Playbook and Response Automation Service"
+								},
+								{
+									"key": "X-Content-Type-Options",
+									"value": "nosniff"
+								},
+								{
+									"key": "X-Frame-Options",
+									"value": "DENY"
+								},
+								{
+									"key": "Cache-Control",
+									"value": "no-store"
+								},
+								{
+									"key": "Connection",
+									"value": "close"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"status\": \"error\",\n    \"message\": \"A database error occurred\"\n}"
+						}
+					]
+				}
+			]
+		}
+	]
+}
