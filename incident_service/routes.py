@@ -25,6 +25,7 @@ from flask import Blueprint, g, request
 
 from shared.audit_client import log_event
 from shared.auth import deny, owns_or_all, require_permission
+from shared.concurrency import run_concurrently
 from shared.errors import (ValidationError, bad_request, conflict, not_found, service_unavailable,
                            success)
 from shared.notification_client import notify
@@ -103,10 +104,13 @@ def create_incident():
             admins = get_users_by_role(ADMIN)
         except UserServiceUnavailable:
             admins = [] #incident saved anyway if userService is unavailable
-        for admin in admins:
-            notify(admin["user_id"], f"Critical incident reported by {me['username']}",
-                   f"Incident {incident_id} reported with severity Critical on asset {asset_id}",
-                   "Security Alert", severity)
+
+        def alert(admin):
+            return notify(admin["user_id"], f"Critical incident reported by {me['username']}",
+                          f"Incident {incident_id} reported with severity Critical on asset {asset_id}",
+                          "Security Alert", severity)
+
+        run_concurrently(alert, admins)   # Sprint 2 optimisation: all admins at the same time
     return success("Incident created successfully", repo.get_by_id(incident_id).to_dict(), 201)
 
 

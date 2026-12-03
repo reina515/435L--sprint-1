@@ -30,6 +30,26 @@ def test_critical_incident_alerts_every_active_administrator(client, auth, servi
     assert all(n["notification_type"] == "Security Alert" for n in services.notifications)
 
 
+def test_critical_incident_alerts_the_administrators_at_the_same_time(client, auth, services, monkeypatch):
+    """Sprint 2 optimisation: each alert waits at a barrier until the other one arrives, so this
+    only passes when both alerts are in flight together (one after another would time out)."""
+    import threading
+
+    import shared.service_client as service_client
+    both_in_flight = threading.Barrier(2, timeout=5)
+
+    def notification_service_waits_for_both(method, url, **kwargs):
+        if url.endswith("/notifications"):
+            both_in_flight.wait()
+        return services(method, url, **kwargs)
+
+    monkeypatch.setattr(service_client.requests, "request", notification_service_waits_for_both)
+    response = client.post(INCIDENTS, json={**VALID_INCIDENT, "severity": "Critical"},
+                           headers=auth("employee"))
+    assert response.status_code == 201
+    assert sorted(n["user_id"] for n in services.notifications) == [1, 8]
+
+
 def test_critical_incident_is_still_saved_when_users_service_is_down(client, auth, services):
     services.take_down("users")
     response = client.post(INCIDENTS, json={**VALID_INCIDENT, "severity": "Critical"},

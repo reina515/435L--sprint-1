@@ -43,6 +43,14 @@ def test_list_is_newest_first(repo):
     assert [i.incident_id for i in incidents] == [second, first]
 
 
+def test_list_does_not_load_notes_but_get_by_id_does(repo):
+    incident_id = create(repo)
+    repo.add_note(incident_id, 2, "First note")
+    incidents, _ = repo.list({}, limit=10, offset=0)
+    assert incidents[0].notes == []                  # the list endpoint never returns notes
+    assert [n.content for n in repo.get_by_id(incident_id).notes] == ["First note"]
+
+
 def test_update_status_uses_optimistic_locking(repo):
     incident_id = create(repo)
     assert repo.update_status(incident_id, "Open", "Under Investigation") is True

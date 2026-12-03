@@ -49,6 +49,9 @@ class IncidentRepository:
     def get_by_id(self, incident_id):
         """Load one incident with its notes.
 
+        Sprint 2 optimisation: the incident and its notes are read with the same connection
+        (before, get_notes opened a second one).
+
         :param incident_id: incident id
         :type incident_id: int
         :return: Incident (notes oldest first) or None if it does not exist
@@ -57,14 +60,19 @@ class IncidentRepository:
         conn = get_db()
         try:
             row = conn.execute("SELECT * FROM incidents WHERE incident_id = ?", (incident_id,)).fetchone()
+            if row is None:
+                return None
+            notes = self.get_notes(incident_id, conn)
         finally:
             conn.close()
-        if row is None:
-            return None
-        return Incident(row, notes=self.get_notes(incident_id))
+        return Incident(row, notes=notes)
 
     def list(self, filters, limit, offset):
-        """List incidents, newest first.
+        """List incidents, newest first, without their notes.
+
+        Sprint 2 optimisation: the list endpoint does not return notes, so they are not loaded
+        here any more (before, every incident on the page ran its own notes query).
+        Use get_by_id for one incident with its notes.
 
         :param filters: may contain reporter_id, assigned_analyst_id, status, severity
         :type filters: dict
@@ -88,9 +96,9 @@ class IncidentRepository:
             total = conn.execute(f"SELECT COUNT(*) FROM incidents WHERE {clause}", params).fetchone()[0]
         finally:
             conn.close()
-        incidents = [Incident(row, notes=self.get_notes(row["incident_id"])) for row in rows]
+        incidents = [Incident(row) for row in rows]
         return incidents, total
-        
+
 
     def asset_exists(self, asset_id):
         """Check that an asset exists (temporary, until the Asset service exposes
@@ -174,17 +182,23 @@ class IncidentRepository:
         finally:
             conn.close()
 
-    def get_notes(self, incident_id):
+    def get_notes(self, incident_id, conn=None):
         """All notes of one incident, oldest first.
 
         :param incident_id: id of the incident
         :type incident_id: int
+        :param conn: an open connection to reuse (get_by_id passes its own), defaults to None,
+            which opens and closes a new one
+        :type conn: sqlite3.Connection, optional
         :return: the incident's notes (empty list if there are none)
         :rtype: list[InvestigationNote]
         """
-        conn = get_db()
+        own_connection = conn is None
+        if own_connection:
+            conn = get_db()
         try:
             rows = conn.execute("SELECT * FROM investigation_notes WHERE incident_id = ? ORDER BY note_id", (incident_id,)).fetchall()
             return [InvestigationNote(row) for row in rows]
         finally:
-            conn.close()
+            if own_connection:
+                conn.close()
