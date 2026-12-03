@@ -1,0 +1,10 @@
+# coverage for: python -m coverage run -m unittest discover
+# measure this folder's scripts and the Security Playbook and Response Automation Service code
+[run]
+include =
+    profiler.py
+    test_profiler.py
+    */playbook_service/*
+omit =
+    */playbook_service/tests/*
+    */playbook_service/build.py

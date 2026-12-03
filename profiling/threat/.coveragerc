@@ -1,0 +1,10 @@
+# coverage for: python -m coverage run -m unittest discover
+# measure this folder's scripts and the Threat Intelligence Service code
+[run]
+include =
+    profiler.py
+    test_profiler.py
+    */threat_service/*
+omit =
+    */threat_service/tests/*
+    */threat_service/build.py
