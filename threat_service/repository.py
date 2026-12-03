@@ -4,7 +4,9 @@ Implemented by: Hayam Itani
 
 Rules: parameterised queries only (?); column names in dynamic SQL come from fixed
 allow-lists in this file, never from the request.
-The table has UNIQUE (threat_type, threat_value), so the database itself also blocks duplicates.
+The table has UNIQUE (threat_type, threat_value), so the database itself blocks duplicates.
+Sprint 2: create, update and delete use RETURNING to give back the row they changed, so the
+routes do not need another SELECT (fewer database connections per request).
 """
 from shared.db import get_db
 from shared.security import utc_now
@@ -29,19 +31,19 @@ class ThreatRepository:
         :type severity: str
         :param source: where the indicator came from
         :type source: str
-        :return: the new threat_id
-        :rtype: int
-        :raises sqlite3.IntegrityError: same type + value already stored (race with another request)
+        :return: the stored threat (RETURNING gives back the new row, so no extra SELECT is needed)
+        :rtype: Threat
+        :raises sqlite3.IntegrityError: same type + value already stored
         """
         conn = get_db()
         try:
-            cur = conn.execute(
+            rows = conn.execute(
                 "INSERT INTO threats (threat_type, threat_value, description, severity, source, date_added) "
-                "VALUES (?, ?, ?, ?, ?, ?)",
+                "VALUES (?, ?, ?, ?, ?, ?) RETURNING *",
                 (threat_type, threat_value, description, severity, source, utc_now()),
-            )
+            ).fetchall()
             conn.commit()
-            return cur.lastrowid
+            return Threat(rows[0])
         finally:
             conn.close()
 
@@ -63,7 +65,7 @@ class ThreatRepository:
 
 
     def find_by_type_and_value(self, threat_type, threat_value):
-        """Used before inserting, to return a clean 409 with the existing id.
+        """Used when an insert hits the UNIQUE rule, to return a clean 409 with the existing id.
 
         :param threat_type: one of Threat.TYPES
         :type threat_type: str
@@ -123,18 +125,22 @@ class ThreatRepository:
         :type threat_id: int
         :param changes: {column: new value}, keys already checked against UPDATABLE
         :type changes: dict
+        :return: the threat after the update (RETURNING gives back the row, so no extra SELECT),
+            or None if it does not exist
+        :rtype: Threat or None
         """
         columns = [c for c in self.UPDATABLE if c in changes]
         if not columns:
-            return
+            return self.get_by_id(threat_id)
         assignments = ", ".join(f"{c} = ?" for c in columns)
         conn = get_db()
         try:
-            conn.execute(f"UPDATE threats SET {assignments} WHERE threat_id = ?",
-                         [changes[c] for c in columns] + [threat_id])
+            rows = conn.execute(f"UPDATE threats SET {assignments} WHERE threat_id = ? RETURNING *",
+                                [changes[c] for c in columns] + [threat_id]).fetchall()
             conn.commit()
         finally:
             conn.close()
+        return Threat(rows[0]) if rows else None
 
 
     def delete(self, threat_id):
@@ -142,14 +148,15 @@ class ThreatRepository:
 
         :param threat_id: id of the threat
         :type threat_id: int
-        :return: True if a row was deleted
-        :rtype: bool
+        :return: the deleted threat (RETURNING gives back the row, so no SELECT before the
+            DELETE is needed), or None if nothing was deleted
+        :rtype: Threat or None
         """
         conn = get_db()
         try:
-            cur = conn.execute("DELETE FROM threats WHERE threat_id = ?", (threat_id,))
+            rows = conn.execute("DELETE FROM threats WHERE threat_id = ? RETURNING *", (threat_id,)).fetchall()
             conn.commit()
-            return cur.rowcount > 0
         finally:
             conn.close()
+        return Threat(rows[0]) if rows else None
 

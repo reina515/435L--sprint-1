@@ -15,13 +15,18 @@ def repo(database):
 
 
 def add(repo, threat_type="IP Address", value="203.0.113.5", severity="High", source="Internal SOC"):
-    return repo.create(threat_type, value, "Seen in firewall logs", severity, source)
+    return repo.create(threat_type, value, "Seen in firewall logs", severity, source).threat_id
 
 
 def test_create_and_read_back(repo):
     threat = repo.get_by_id(add(repo))
     assert (threat.threat_type, threat.threat_value, threat.severity) == ("IP Address", "203.0.113.5", "High")
     assert threat.date_added
+
+
+def test_create_returns_the_stored_row(repo):
+    created = repo.create("Domain", "login-update.example", "Phishing page", "Medium", "OSINT blocklist")
+    assert created.to_dict() == repo.get_by_id(created.threat_id).to_dict()
 
 
 def test_unique_type_and_value_is_enforced_by_the_database(repo):
@@ -74,8 +79,17 @@ def test_update_only_touches_the_allowed_columns(repo):
     assert threat.threat_value == "203.0.113.5"                  # not updatable
 
 
-def test_delete_reports_whether_a_row_was_removed(repo):
+def test_update_returns_the_row_after_the_change(repo):
     threat_id = add(repo)
-    assert repo.delete(threat_id) is True
-    assert repo.delete(threat_id) is False
+    updated = repo.update(threat_id, {"source": "Partner CERT feed"})
+    assert updated.source == "Partner CERT feed"
+    assert updated.to_dict() == repo.get_by_id(threat_id).to_dict()
+    assert repo.update(999, {"source": "Partner CERT feed"}) is None
+
+
+def test_delete_returns_the_deleted_threat_once(repo):
+    threat_id = add(repo)
+    deleted = repo.delete(threat_id)
+    assert (deleted.threat_id, deleted.threat_value) == (threat_id, "203.0.113.5")
+    assert repo.delete(threat_id) is None
     assert repo.get_by_id(threat_id) is None

@@ -26,6 +26,25 @@ def test_high_and_critical_indicators_alert_every_active_analyst(client, auth, s
     assert {n["notification_type"] for n in services.notifications} == {"Threat Alert"}
 
 
+def test_analysts_are_alerted_at_the_same_time(client, auth, services, monkeypatch):
+    """Sprint 2 optimisation: each alert waits at a barrier until the other one arrives, so this
+    only passes when both alerts are in flight together (one after another would time out)."""
+    import threading
+
+    import shared.service_client as service_client
+    both_in_flight = threading.Barrier(2, timeout=5)
+
+    def notification_service_waits_for_both(method, url, **kwargs):
+        if url.endswith("/notifications"):
+            both_in_flight.wait()
+        return services(method, url, **kwargs)
+
+    monkeypatch.setattr(service_client.requests, "request", notification_service_waits_for_both)
+    response = client.post(THREATS, json={**VALID_THREAT, "severity": "Critical"}, headers=auth("admin"))
+    assert response.status_code == 201
+    assert sorted(n["user_id"] for n in services.notifications) == [2, 5]
+
+
 def test_indicator_is_saved_even_if_the_alert_cannot_be_sent(client, auth, services):
     services.take_down("users")
     response = client.post(THREATS, json={**VALID_THREAT, "severity": "Critical"}, headers=auth("admin"))
@@ -164,6 +183,14 @@ def test_delete_then_the_indicator_is_gone(client, auth, services, new_threat):
     assert client.delete(f"{THREATS}/{threat['threat_id']}", headers=auth("admin")).status_code == 200
     assert client.get(f"{THREATS}/{threat['threat_id']}", headers=auth("admin")).status_code == 404
     assert "THREAT_DELETED" in services.actions()
+
+
+def test_deleting_twice_returns_404_the_second_time(client, auth, services, new_threat):
+    threat = new_threat()
+    first = client.delete(f"{THREATS}/{threat['threat_id']}", headers=auth("admin"))
+    assert first.get_json()["data"]["threat_value"] == threat["threat_value"]
+    assert client.delete(f"{THREATS}/{threat['threat_id']}", headers=auth("admin")).status_code == 404
+    assert services.actions().count("THREAT_DELETED") == 1
 
 
 def test_analyst_cannot_delete_and_the_attempt_is_audited(client, auth, services, new_threat):

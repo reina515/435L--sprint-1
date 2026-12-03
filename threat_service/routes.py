@@ -23,6 +23,7 @@ from flask import Blueprint, g, request
 
 from shared.audit_client import log_event
 from shared.auth import require_permission
+from shared.concurrency import run_concurrently
 from shared.errors import ValidationError, bad_request, conflict, not_found, success
 from shared.notification_client import notify
 from shared.permissions import ANALYST
@@ -67,13 +68,16 @@ def create_threat():
     source = clean_text(data["source"], "source", 2, 100)
     threat_value = validate_threat_value(threat_type, data["threat_value"])
 
-    existing = repo.find_by_type_and_value(threat_type, threat_value)
-    if existing:
-        return conflict(f"{threat_type} '{threat_value}' already exists (threat id {existing.threat_id})")
+    # Sprint 2 optimisation: insert straight away and let UNIQUE (threat_type, threat_value)
+    # reject duplicates, instead of a SELECT before the INSERT and another one after it.
     try:
-        threat_id = repo.create(threat_type, threat_value, description, severity, source)
-    except sqlite3.IntegrityError:   # two identical requests at the same moment
-        return conflict(f"{threat_type} '{threat_value}' already exists")
+        threat = repo.create(threat_type, threat_value, description, severity, source)
+    except sqlite3.IntegrityError:   # the same type + value is already stored
+        existing = repo.find_by_type_and_value(threat_type, threat_value)
+        if existing is None:   # deleted again in the meantime
+            return conflict(f"{threat_type} '{threat_value}' already exists")
+        return conflict(f"{threat_type} '{threat_value}' already exists (threat id {existing.threat_id})")
+    threat_id = threat.threat_id
 
     me = g.current_user
     log_event(user_id=me["user_id"], action="THREAT_CREATED",
@@ -86,12 +90,15 @@ def create_threat():
             analysts = get_users_by_role(ANALYST)
         except UserServiceUnavailable:
             analysts = []   # the threat is saved anyway; the alert is best-effort
-        for analyst in analysts:
-            notify(analyst["user_id"], f"New {severity} threat indicator",
-                   f"{threat_type} '{threat_value}' was added to threat intelligence (source: {source}).",
-                   "Threat Alert", severity)
 
-    return success("Threat indicator added successfully", repo.get_by_id(threat_id).to_dict(), 201)
+        def alert(analyst):
+            return notify(analyst["user_id"], f"New {severity} threat indicator",
+                          f"{threat_type} '{threat_value}' was added to threat intelligence (source: {source}).",
+                          "Threat Alert", severity)
+
+        run_concurrently(alert, analysts)   # Sprint 2 optimisation: all analysts at the same time
+
+    return success("Threat indicator added successfully", threat.to_dict(), 201)
 
 
 
@@ -218,14 +225,16 @@ def update_threat(threat_id):
     if not changed:
         return success("No changes: the values sent are the same as the stored ones", threat.to_dict())
 
-    repo.update(threat_id, changed)
+    updated = repo.update(threat_id, changed)   # Sprint 2: the UPDATE gives back the new row
+    if updated is None:   # deleted by another request after it was read above
+        return not_found(f"Threat indicator with id {threat_id} not found")
     me = g.current_user
     log_event(user_id=me["user_id"], action="THREAT_UPDATED",
               description=f"'{me['username']}' updated threat #{threat_id}: "
                             + ", ".join(f"{f} '{previous[f]}' to '{v}'" for f, v in changed.items()),
 
               severity="Information")
-    return success("Threat indicator updated successfully", repo.get_by_id(threat_id).to_dict(),
+    return success("Threat indicator updated successfully", updated.to_dict(),
                    previous={f: previous[f] for f in changed})
 
     
@@ -250,10 +259,11 @@ def delete_threat(threat_id):
     :raises ValidationError: threat_id is not a positive integer (400)
     """
     threat_id = parse_positive_int(threat_id, "id")
-    threat = repo.get_by_id(threat_id)
+    # Sprint 2 optimisation: one DELETE that gives back the deleted row, instead of a SELECT
+    # first. Two deletes at the same moment: only one of them gets the row, the other one 404.
+    threat = repo.delete(threat_id)
     if threat is None:
         return not_found(f"Threat indicator with id {threat_id} not found")
-    repo.delete(threat_id)
     me = g.current_user
     log_event(user_id=me["user_id"], action="THREAT_DELETED",
                 description=f"Administrator '{me['username']}' deleted {threat.threat_type} indicator "
