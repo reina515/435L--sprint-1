@@ -73,7 +73,7 @@ def stage_sources(project, logger):
     staging = project.expand_path("$dir_source_main_python")
     shutil.rmtree(staging, ignore_errors=True)
     skip = shutil.ignore_patterns("tests", "target", "__pycache__", "*.pyc", ".*", "build.py",
-                                  "Makefile", "Dockerfile", "pytest.ini")
+                                  "Makefile", "Dockerfile*", "pytest.ini")
     shutil.copytree(project.basedir, os.path.join(staging, SERVICE_PACKAGE), ignore=skip)
     shutil.copytree(os.path.join(root, "shared"), os.path.join(staging, "shared"), ignore=skip)
     os.makedirs(os.path.join(staging, "database"))
