@@ -9,6 +9,10 @@ Endpoints (all under /hayam-itani, the student's name, e.g. POST /hayam-itani/pl
   POST   /playbooks/{id}/actions    add response step        (Admin, Analyst)
   PUT    /actions/{id}/status       update a step            (Admin, Analyst)
   DELETE /playbooks/{id}            delete (+ its steps)     (Admin)
+  GET    /playbooks/recommendations?incident_id={id}
+                                    Sprint 2: Security Response Recommendation - best playbooks and
+                                    remediation priority for an incident (Admin; Analyst: only an
+                                    incident assigned to them)
 
 Audit logs written: PLAYBOOK_CREATED, RESPONSE_ACTION_ADDED, RESPONSE_ACTION_UPDATED (every step
   change, so each action's execution history is kept), PLAYBOOK_DELETED (Warning). Denied requests
@@ -16,6 +20,8 @@ Audit logs written: PLAYBOOK_CREATED, RESPONSE_ACTION_ADDED, RESPONSE_ACTION_UPD
 Notifications sent: "System Notification" to the user a response step is assigned to.
 Calls to other services: Users (GET /internal/users/{id} to check the assigned user),
   Audit (POST /logs), Notifications (POST /notifications).
+Sprint 2: the recommendation reads (never changes) the incidents, assets, vulnerabilities and threats
+  tables of the shared database; its rules are in recommendation_rules.json (see recommender.py).
 
 """
 import sqlite3
@@ -23,7 +29,7 @@ import sqlite3
 from flask import Blueprint, g, request
 
 from shared.audit_client import log_event
-from shared.auth import require_permission
+from shared.auth import deny, owns_or_all, require_permission
 from shared.errors import (ValidationError, bad_request, conflict, not_found, service_unavailable,
                            success)
 from shared.notification_client import notify
@@ -31,6 +37,7 @@ from shared.security import (INCIDENT_CATEGORIES, SEVERITIES, clean_text, pagina
                              parse_positive_int, reject_unknown_fields, require_fields,
                              require_json_object, utc_now, validate_choice, validate_date)
 from shared.user_client import UserServiceUnavailable, get_user
+from playbook_service import recommender
 from playbook_service.models import Playbook, ResponseAction
 from playbook_service.repository import PlaybookRepository
 
@@ -42,6 +49,10 @@ CREATE_FIELDS = ["name", "description", "incident_category", "severity"]
 ACTION_FIELDS = ["description", "step_number", "assigned_user_id"]
 ACTION_UPDATE_FIELDS = ["status", "assigned_user_id", "completion_date"]
 LIST_PARAMS = ["incident_category", "severity", "limit", "offset"]
+RECOMMEND_PARAMS = ["incident_id"]
+
+# Sprint 2: read once when the service starts; a broken rules file stops the start with a clear message
+RULES = recommender.load_rules(recommender.RULES_PATH)
 
 
 
@@ -326,3 +337,55 @@ def delete_playbook(playbook_id):
     return success("Playbook deleted successfully",
                    {"playbook_id": playbook_id, "actions_deleted": len(playbook.actions)})
 
+
+
+# =====================================================================
+# 7. Security Response Recommendation - GET /playbooks/recommendations?incident_id={id}
+#    Student: Hayam Itani (Sprint 2 enhancement)
+# =====================================================================
+@bp.route("/playbooks/recommendations", methods=["GET"])
+@require_permission("playbooks:recommend")
+def recommend_response():
+    """Which playbooks fit an incident best, and how urgently to respond, with the reasons.
+
+    Uses the incident's category, severity and text, the criticality of the affected asset, the
+    open vulnerabilities on that asset and the stored threat indicators named in the incident.
+    Read only: nothing is changed and no step is started; the analyst decides.
+
+    :return: 200 incident, remediation_priority, recommended_playbooks (best first), context
+        | 400 missing/invalid incident_id or unknown parameter | 403 analyst, incident not theirs | 404
+    :rtype: tuple[flask.Response, int]
+    :raises ValidationError: unknown parameter, missing or invalid incident_id (400)
+    """
+    unknown = sorted(set(request.args) - set(RECOMMEND_PARAMS))
+    if unknown:
+        raise ValidationError(f"Unknown query parameter(s): {', '.join(unknown)}",
+                              {"allowed_parameters": RECOMMEND_PARAMS})
+    if not request.args.get("incident_id"):
+        raise ValidationError("incident_id is required, e.g. ?incident_id=1")
+    incident_id = parse_positive_int(request.args["incident_id"], "incident_id")
+
+    context = repo.recommendation_context(incident_id, RULES["playbook_match"]["generic_category"],
+                                          RULES["min_indicator_length"])
+    if context is None:
+        return not_found(f"Incident with id {incident_id} not found")
+    incident = context["incident"]
+    if not owns_or_all(incident["assigned_analyst_id"]):
+        return deny("playbooks:recommend", reason=f"asked for recommendations for incident #{incident_id}, "
+                                                  f"which is not assigned to them")
+
+    result = recommender.recommend(context, RULES)
+    playbooks = result["recommended_playbooks"]
+    if playbooks:
+        message = f"{len(playbooks)} playbook(s) recommended for incident #{incident_id}"
+    else:
+        message = (f"No playbook matches incident #{incident_id} ({incident['category']}, "
+                   f"{incident['severity']}); remediation priority only")
+    return success(message, {
+        "incident": {key: incident[key] for key in ("incident_id", "title", "category", "severity", "status",
+                                                    "asset_id", "assigned_analyst_id")},
+        "remediation_priority": result["remediation_priority"],
+        "recommended_playbooks": playbooks,
+        "context": {"asset": context["asset"], "open_vulnerabilities": context["open_vulnerabilities"],
+                    "matched_threats": context["matched_threats"]},
+    })

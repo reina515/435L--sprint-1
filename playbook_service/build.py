@@ -58,6 +58,8 @@ def set_properties(project):
 
     project.set_property("dir_source_main_python", "target/staging")
     project.set_property("dir_source_unittest_python", "tests")
+    # Sprint 2: the recommendation rules are a data file, so they are named here to be packaged too
+    project.include_file(SERVICE_PACKAGE, "recommendation_rules.json")
     project.set_property("distutils_commands", ["sdist", "bdist_wheel"])
     project.set_property("distutils_classifiers", [
         "Programming Language :: Python :: 3.11",

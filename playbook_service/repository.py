@@ -8,9 +8,27 @@ Schema facts you rely on:
   * CHECK (step_number > 0)
 Parameterised queries only (?).
 """
+import re
+
 from shared.db import get_db
-from shared.security import utc_now
+from shared.security import SEVERITIES, utc_now
 from playbook_service.models import Playbook, ResponseAction
+
+# Critical first when indicators are listed (Sprint 2: Security Response Recommendation)
+SEVERITY_RANK = "CASE severity WHEN 'Critical' THEN 4 WHEN 'High' THEN 3 WHEN 'Medium' THEN 2 ELSE 1 END"
+
+
+def _named_in(text, value):
+    """True when the indicator appears in the text as a whole value, not inside a longer one
+    (10.0.0.1 is not named in 'host 10.0.0.15').
+
+    :param text: incident title and description
+    :type text: str
+    :param value: stored threat indicator
+    :type value: str
+    :rtype: bool
+    """
+    return re.search(rf"(?<![A-Za-z0-9]){re.escape(value)}(?![A-Za-z0-9])", text, re.IGNORECASE) is not None
 
 
 class PlaybookRepository:
@@ -237,4 +255,62 @@ class PlaybookRepository:
         finally:
             conn.close()
         return ResponseAction(rows[0]) if rows else None
+
+
+    # ---------------------------------------------------------------- Sprint 2: recommendations
+    def recommendation_context(self, incident_id, generic_category, min_indicator_length):
+        """Everything the Security Response Recommendation needs about one incident, with one connection.
+
+        The incidents, assets, vulnerabilities and threats tables belong to the other services; they
+        are in the same shared database and are only READ here, never changed.
+
+        :param incident_id: id of the incident
+        :type incident_id: int
+        :param generic_category: category of the playbooks that fit any incident (rules file)
+        :type generic_category: str
+        :param min_indicator_length: shorter stored indicators are not looked for in the incident text
+        :type min_indicator_length: int
+        :return: incident, asset (or None), open_vulnerabilities ({severity: count}, Critical first),
+            matched_threats (Critical first), candidate_playbooks (with step_total);
+            None if the incident does not exist
+        :rtype: dict or None
+        """
+        conn = get_db()
+        try:
+            incident = conn.execute(
+                "SELECT incident_id, title, description, category, severity, status, asset_id, "
+                "assigned_analyst_id FROM incidents WHERE incident_id = ?", (incident_id,)).fetchone()
+            if incident is None:
+                return None
+
+            asset, open_vulnerabilities = None, {}
+            if incident["asset_id"] is not None:
+                asset = conn.execute("SELECT asset_id, asset_name, criticality_level FROM assets "
+                                     "WHERE asset_id = ?", (incident["asset_id"],)).fetchone()
+                rows = conn.execute("SELECT severity, COUNT(*) AS total FROM vulnerabilities WHERE asset_id = ? "
+                                    "AND status NOT IN ('Resolved', 'Closed') GROUP BY severity",
+                                    (incident["asset_id"],)).fetchall()
+                counts = {r["severity"]: r["total"] for r in rows}
+                open_vulnerabilities = {s: counts[s] for s in reversed(SEVERITIES) if s in counts}
+
+            # the database finds the indicators whose value appears in the text; _named_in then drops
+            # the ones that are only part of a longer value
+            text = f"{incident['title']}\n{incident['description']}"
+            rows = conn.execute(
+                f"SELECT threat_id, threat_type, threat_value, severity FROM threats "
+                f"WHERE length(threat_value) >= ? AND instr(lower(?), lower(threat_value)) > 0 "
+                f"ORDER BY {SEVERITY_RANK} DESC, threat_id LIMIT 50",
+                (min_indicator_length, text)).fetchall()
+            matched_threats = [dict(r) for r in rows if _named_in(text, r["threat_value"])]
+
+            playbooks = conn.execute(
+                "SELECT p.playbook_id, p.name, p.incident_category, p.severity, "
+                "(SELECT COUNT(*) FROM response_actions a WHERE a.playbook_id = p.playbook_id) AS step_total "
+                "FROM playbooks p WHERE p.incident_category IN (?, ?) ORDER BY p.playbook_id",
+                (incident["category"], generic_category)).fetchall()
+        finally:
+            conn.close()
+        return {"incident": dict(incident), "asset": dict(asset) if asset else None,
+                "open_vulnerabilities": open_vulnerabilities, "matched_threats": matched_threats,
+                "candidate_playbooks": [dict(p) for p in playbooks]}
 

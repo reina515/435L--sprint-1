@@ -308,3 +308,47 @@ Response **200** `Playbook deleted successfully` with `playbook_id` and `actions
 (its response actions are deleted with it: `ON DELETE CASCADE`).
 Errors: 401; 403 (Analyst, logged as `UNAUTHORIZED_ACCESS`); 404 `Playbook with id 3 not found`.
 Side effects: `PLAYBOOK_DELETED` log (Warning).
+
+## 7. Security Response Recommendation (Sprint 2)
+**GET** `/playbooks/recommendations?incident_id={id}` — Auth: Admin; Analyst only for an incident assigned to
+them. Auditor/Employee → 403.
+Suggests the best playbooks for an incident and how urgently to respond (remediation priority), with the reason
+for every point. Read only: no step is started and nothing is stored; the analyst decides.
+```json
+{ "status": "success", "message": "3 playbook(s) recommended for incident #1",
+  "data": {
+    "incident": { "incident_id": 1, "title": "Customer database contacting a known bad address",
+                  "category": "Malware", "severity": "High", "status": "Open", "asset_id": 3,
+                  "assigned_analyst_id": 2 },
+    "remediation_priority": { "level": "P1", "label": "Immediate", "score": 11, "reasons": [
+        "Incident severity is High (+3)",
+        "Affected asset 'Customer database' has Critical criticality (+3)",
+        "2 open vulnerabilities on the asset (1 Critical, 1 High) (+3)",
+        "Known threat indicator named in the incident: 198.51.100.77 (High) (+2)" ] },
+    "recommended_playbooks": [
+      { "playbook_id": 1, "name": "Malware containment", "incident_category": "Malware", "severity": "Critical",
+        "steps": 3, "score": 65, "reasons": [ "Written for Malware incidents (+50)",
+        "Severity one level apart: Critical playbook for a High incident (+10)", "Has 3 response step(s) ready (+5)" ] },
+      { "...": "best first, at most 3" } ],
+    "context": { "asset": { "asset_id": 3, "asset_name": "Customer database", "criticality_level": "Critical" },
+                 "open_vulnerabilities": { "Critical": 1, "High": 1 },
+                 "matched_threats": [ { "threat_id": 1, "threat_type": "IP Address",
+                                        "threat_value": "198.51.100.77", "severity": "High" } ] } } }
+```
+Data used (read from the shared database, never changed): the incident (category, severity, title, description),
+the criticality of its asset, the open vulnerabilities on that asset (not `Resolved`/`Closed`), and the stored
+threat indicators that the title or description names as a whole value (`10.0.0.1` does not match `10.0.0.15`).
+
+| Part | Rule (default numbers, from `playbook_service/recommendation_rules.json`) |
+|---|---|
+| Remediation priority | incident severity Low 1 / Medium 2 / High 3 / Critical 4 + asset criticality Low 0 / Medium 1 / High 2 / Critical 3 + open vulnerabilities Low 0 / Medium 0.5 / High 1 / Critical 2 each (at most 3) + named indicators Low 0 / Medium 1 / High 2 / Critical 3 each (at most 3) → **P1** Immediate ≥ 9, **P2** High ≥ 6, **P3** Medium ≥ 3, **P4** Low |
+| Playbook score | same category +50, or the general `Other` category +15 (other categories are not considered); same severity +25, one level apart +10; has steps +5 |
+| Which playbooks | score at least 30, best 3; same score → more steps first, then the older playbook |
+
+No playbook reaches the minimum → 200 `No playbook matches incident #3 (Data Leakage, Low); remediation priority
+only` with an empty `recommended_playbooks` and the priority.
+Errors: 400 `incident_id is required, e.g. ?incident_id=1`, `'incident_id' must be a positive integer`,
+`Unknown query parameter(s): ...`; 401; 403 (logged as `UNAUTHORIZED_ACCESS`); 404 `Incident with id 99999 not found`.
+Settings: the numbers can be changed in the rules file without changing code; another file can be used with
+`RECOMMENDATION_RULES_PATH` in `.env`. The file is checked when the service starts, and a wrong value stops the
+start with a message naming it (e.g. `'priority.levels' must go from the highest minimum down to 0`).

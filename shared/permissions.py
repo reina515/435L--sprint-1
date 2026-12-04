@@ -55,6 +55,7 @@ PERMISSIONS = {
     "playbooks:add_action":        {ADMIN: ALL, ANALYST: ALL},
     "actions:update_status":        {ADMIN: ALL, ANALYST: ALL},
     "playbooks:delete":        {ADMIN: ALL},
+    "playbooks:recommend":     {ADMIN: ALL, ANALYST: OWN},   # Sprint 2: Security Response Recommendation
 
     # ---------------- Service 2: Asset Management ----------------
     "assets:create":           {ADMIN: ALL},
