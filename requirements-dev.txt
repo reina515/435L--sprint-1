@@ -1,0 +1,9 @@
+# packages for building, testing and profiling
+pytest==9.1.1
+pytest-cov
+coverage
+pybuilder
+pybuilder-pytest
+line_profiler
+memory_profiler
+pyotp
