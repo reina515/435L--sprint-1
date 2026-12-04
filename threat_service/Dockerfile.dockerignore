@@ -1,0 +1,29 @@
+# .dockerignore for threat_service/Dockerfile
+# Docker reads <Dockerfile>.dockerignore next to the Dockerfile when the image is built from the
+# project root. Everything is left out first, then only what this service needs is added back,
+# so .env, the database files and the certificates never end up inside the image.
+*
+!requirements.txt
+!shared/
+!database/schema.sql
+!threat_service/
+
+# same as Lab 8
+**/venv/
+**/.venv/
+**/__pycache__/
+threat_service/Dockerfile
+threat_service/Dockerfile.dockerignore
+
+# not needed to run the service
+**/*.pyc
+**/.coverage
+**/.pytest_cache/
+**/htmlcov/
+threat_service/tests/
+threat_service/target/
+threat_service/build.py
+threat_service/Makefile
+threat_service/pytest.ini
+threat_service/.coveragerc
+threat_service/.gitignore

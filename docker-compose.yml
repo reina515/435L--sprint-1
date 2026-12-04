@@ -1,0 +1,99 @@
+# Docker Compose (Sprint 2) - starts the services as containers on one network, with the database
+# and the service log files on volumes so they stay when the containers are removed.
+#
+# Run from the project root (needs the .env file made by `python setup_env.py`):
+#   docker compose up --build -d     build the images and start the containers
+#   docker compose ps                list the running containers
+#   docker compose down              stop and remove the containers (the volume and its data stay)
+#
+# Hayam Itani: incident-service (5003), threat-service (5004), playbook-service (5009),
+#              threat-feed (5010, mock outside feed for the threat service).
+# The other services join the same way: one block each, same network and volume.
+
+name: security-system                                    # prefix of the network and volume names
+
+services:
+  incident-service:
+    build:
+      context: .
+      dockerfile: incident_service/Dockerfile
+    image: incident-service
+    container_name: incident-service
+    env_file: .env                                       # secrets are read at run time, not built into the image
+    environment:
+      HOST: 0.0.0.0                                      # listen on the container's network, not only inside it
+      DATABASE_PATH: /app/data/security.db               # on the security-data volume
+      USER_SERVICE_URL: http://user-service:5001         # other services are reached by their container name
+      AUDIT_SERVICE_URL: http://audit-service:5005
+      NOTIFICATION_SERVICE_URL: http://notification-service:5008
+    ports:
+      - "5003:5003"
+    volumes:
+      - security-data:/app/data
+      - security-logs:/app/logs                          # service log files (security events)
+    networks:
+      - security-network
+
+  threat-service:
+    build:
+      context: .
+      dockerfile: threat_service/Dockerfile
+    image: threat-service
+    container_name: threat-service
+    env_file: .env
+    environment:
+      HOST: 0.0.0.0
+      DATABASE_PATH: /app/data/security.db
+      USER_SERVICE_URL: http://user-service:5001
+      AUDIT_SERVICE_URL: http://audit-service:5005
+      NOTIFICATION_SERVICE_URL: http://notification-service:5008
+      THREAT_FEED_URL: http://threat-feed:5010               # Sprint 2: outside feed (the mock below)
+    ports:
+      - "5004:5004"
+    volumes:
+      - security-data:/app/data
+      - security-logs:/app/logs
+    networks:
+      - security-network
+
+  # Sprint 2 (Hayam Itani): mock outside threat-intelligence feed with made-up data, no secrets
+  threat-feed:
+    build:
+      context: .
+      dockerfile: mock_threat_feed/Dockerfile
+    image: threat-feed
+    container_name: threat-feed
+    environment:
+      HOST: 0.0.0.0
+    ports:
+      - "5010:5010"
+    networks:
+      - security-network
+
+  playbook-service:
+    build:
+      context: .
+      dockerfile: playbook_service/Dockerfile
+    image: playbook-service
+    container_name: playbook-service
+    env_file: .env
+    environment:
+      HOST: 0.0.0.0
+      DATABASE_PATH: /app/data/security.db
+      USER_SERVICE_URL: http://user-service:5001
+      AUDIT_SERVICE_URL: http://audit-service:5005
+      NOTIFICATION_SERVICE_URL: http://notification-service:5008
+    ports:
+      - "5009:5009"
+    volumes:
+      - security-data:/app/data
+      - security-logs:/app/logs
+    networks:
+      - security-network
+
+networks:
+  security-network:
+
+volumes:
+  security-data:
+  security-logs:

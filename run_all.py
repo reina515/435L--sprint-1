@@ -21,6 +21,9 @@ SERVICES = [
     ("Assets", os.path.join(ROOT, "asset_service", "app.py"), ASSET_SERVICE_URL),
     ("Vulnerabilities", os.path.join(ROOT, "vulnerability_service", "app.py"), VULNERABILITY_SERVICE_URL),
     ("Reports", os.path.join(ROOT, "report_service", "app.py"), REPORT_SERVICE_URL),
+    # Sprint 2 (Hayam Itani): stand-in for the outside feed used by POST /threats/{id}/enrich
+    ("Mock threat feed", os.path.join(ROOT, "mock_threat_feed", "app.py"),
+     os.getenv("THREAT_FEED_URL", "http://127.0.0.1:5010")),
 ]
 
 

@@ -1,0 +1,4 @@
+# build, test and coverage output of this service (recreated by make / pyb)
+target/
+.coverage
+.pytest_cache/

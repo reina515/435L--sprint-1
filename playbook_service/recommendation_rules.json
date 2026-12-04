@@ -1,0 +1,31 @@
+{
+    "_about": "Security Response Recommendation rules (Sprint 2, Hayam Itani). Changing a number here changes the recommendations without any code change. Another file can be used with RECOMMENDATION_RULES_PATH in .env.",
+
+    "playbook_match": {
+        "same_category": 50,
+        "generic_category": "Other",
+        "generic_category_points": 15,
+        "same_severity": 25,
+        "severity_one_level_apart": 10,
+        "has_steps": 5,
+        "minimum_score": 30,
+        "max_results": 3
+    },
+
+    "priority": {
+        "incident_severity": {"Low": 1, "Medium": 2, "High": 3, "Critical": 4},
+        "asset_criticality": {"Low": 0, "Medium": 1, "High": 2, "Critical": 3},
+        "open_vulnerability": {"Low": 0, "Medium": 0.5, "High": 1, "Critical": 2},
+        "max_vulnerability_points": 3,
+        "matched_threat": {"Low": 0, "Medium": 1, "High": 2, "Critical": 3},
+        "max_threat_points": 3,
+        "levels": [
+            {"minimum": 9, "level": "P1", "label": "Immediate"},
+            {"minimum": 6, "level": "P2", "label": "High"},
+            {"minimum": 3, "level": "P3", "label": "Medium"},
+            {"minimum": 0, "level": "P4", "label": "Low"}
+        ]
+    },
+
+    "min_indicator_length": 4
+}
