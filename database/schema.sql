@@ -160,3 +160,42 @@ CREATE TABLE IF NOT EXISTS response_actions (
     completed_at     TEXT,
     UNIQUE (playbook_id, step_number)
 );
+
+-- =====================================================================
+-- Sprint II enhancement (Reina Hani): additional Security Audit Logging
+-- indexes on the remaining search columns. Sprint I already indexed
+-- original_user_id and timestamp; these cover the other /logs/search
+-- filters (severity, related_service, actor_username, action) and a
+-- composite for the common "severity over time" query.
+-- =====================================================================
+CREATE INDEX IF NOT EXISTS idx_logs_severity         ON logs(severity);
+CREATE INDEX IF NOT EXISTS idx_logs_related_service  ON logs(related_service);
+CREATE INDEX IF NOT EXISTS idx_logs_actor_username   ON logs(actor_username COLLATE NOCASE);
+CREATE INDEX IF NOT EXISTS idx_logs_action           ON logs(action);
+CREATE INDEX IF NOT EXISTS idx_logs_sev_time         ON logs(severity, timestamp);
+
+-- Sprint II enhancement (Reina Hani): table for the Multi-Factor
+-- Authentication enrollment state of each user (Users service).
+CREATE TABLE IF NOT EXISTS user_mfa (
+    user_id    INTEGER PRIMARY KEY REFERENCES users(user_id) ON DELETE CASCADE,
+    secret     TEXT    NOT NULL,
+    enabled    INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%d %H:%M:%S','now')),
+    enabled_at TEXT
+);
+
+-- Sprint II enhancement (Reina Hani): delivery tracking for the
+-- third-party notification provider (Notification service).
+CREATE TABLE IF NOT EXISTS notification_deliveries (
+    delivery_id     INTEGER PRIMARY KEY AUTOINCREMENT,
+    notification_id INTEGER NOT NULL REFERENCES notifications(notification_id) ON DELETE CASCADE,
+    channel         TEXT    NOT NULL,
+    destination     TEXT,
+    status          TEXT    NOT NULL DEFAULT 'Pending'
+                    CHECK (status IN ('Pending', 'Sent', 'Failed')),
+    detail          TEXT,
+    attempts        INTEGER NOT NULL DEFAULT 0,
+    created_at      TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%d %H:%M:%S','now')),
+    updated_at      TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_deliveries_notification ON notification_deliveries(notification_id);
