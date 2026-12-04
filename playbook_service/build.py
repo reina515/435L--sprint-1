@@ -9,7 +9,9 @@ Run from this folder with the project venv active (the Makefile wraps these):
 
 Why "staging": the service imports the project's shared/ package and shared/db.py reads
 database/schema.sql, so the build copies exactly those three things into target/staging and packages
-that folder. Nothing outside this service folder is modified.
+that folder. Nothing outside this service folder is modified. database/ gets an empty __init__.py in the
+staging copy and schema.sql is named as package data, so the installed wheel has the schema next to
+shared/, where shared/db.py looks for it.
 
 Why "--no-venvs": the project already has its own virtual environment (../venv), so PyBuilder reuses it
 instead of creating and re-installing two extra ones under target/ on every clean build. PyBuilder then
@@ -60,6 +62,7 @@ def set_properties(project):
     project.set_property("dir_source_unittest_python", "tests")
     # Sprint 2: the recommendation rules are a data file, so they are named here to be packaged too
     project.include_file(SERVICE_PACKAGE, "recommendation_rules.json")
+    project.include_file("database", "schema.sql")                 # data file: the tables are created from it
     project.set_property("distutils_commands", ["sdist", "bdist_wheel"])
     project.set_property("distutils_classifiers", [
         "Programming Language :: Python :: 3.11",
@@ -80,6 +83,7 @@ def stage_sources(project, logger):
     shutil.copytree(os.path.join(root, "shared"), os.path.join(staging, "shared"), ignore=skip)
     os.makedirs(os.path.join(staging, "database"))
     shutil.copy2(os.path.join(root, "database", "schema.sql"), os.path.join(staging, "database"))
+    open(os.path.join(staging, "database", "__init__.py"), "w").close()   # makes database/ a package
     logger.info("Staged %s, shared and database/schema.sql in %s", SERVICE_PACKAGE, staging)
 
 
