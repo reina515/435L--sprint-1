@@ -50,14 +50,15 @@ class AssetRepository:
             conn.close()
 
     def count_references(self, asset_id):
-        # before deleting we check if any incident or vulnerability still points to this asset
+        # before deleting we check if any incident or vulnerability still points to this asset.
+        # optimization: one statement with two sub-selects (one round trip), and both sub-selects use the
+        # idx_s2_incidents_asset / idx_s2_vuln_asset indexes instead of scanning the whole tables
         conn = get_db()
         try:
-            incidents = conn.execute("SELECT COUNT(*) FROM incidents WHERE asset_id = ?",
-                                     (asset_id,)).fetchone()[0]
-            vulns = conn.execute("SELECT COUNT(*) FROM vulnerabilities WHERE asset_id = ?",
-                                 (asset_id,)).fetchone()[0]
-            return incidents, vulns
+            row = conn.execute(
+                "SELECT (SELECT COUNT(*) FROM incidents WHERE asset_id = ?), "
+                "(SELECT COUNT(*) FROM vulnerabilities WHERE asset_id = ?)", (asset_id, asset_id)).fetchone()
+            return row[0], row[1]
         finally:
             conn.close()
 
@@ -93,9 +94,14 @@ class AssetRepository:
             rows = conn.execute(
                 f"SELECT * FROM assets WHERE {clause} ORDER BY asset_id LIMIT ? OFFSET ?",
                 params + [limit, offset]).fetchall()
-            # total is the count without the limit, so the client knows how many exist overall
-            total = conn.execute(
-                f"SELECT COUNT(*) FROM assets WHERE {clause}", params).fetchone()[0]
+            # total is the count without the limit, so the client knows how many exist overall.
+            # optimization: when this is the first page and it is not full, we already know the total,
+            # so the second query (a full COUNT over the matching rows) is skipped
+            if offset == 0 and len(rows) < limit:
+                total = len(rows)
+            else:
+                total = conn.execute(
+                    f"SELECT COUNT(*) FROM assets WHERE {clause}", params).fetchone()[0]
             return [Asset(r) for r in rows], total
         finally:
             conn.close()

@@ -1,0 +1,13 @@
+# .dockerignore for mock_threat_feed/Dockerfile
+# Docker reads <Dockerfile>.dockerignore next to the Dockerfile when the image is built from the
+# project root. Everything is left out first, then only what the mock feed needs is added back.
+*
+!requirements.txt
+!mock_threat_feed/
+
+**/venv/
+**/.venv/
+**/__pycache__/
+**/*.pyc
+mock_threat_feed/Dockerfile
+mock_threat_feed/Dockerfile.dockerignore

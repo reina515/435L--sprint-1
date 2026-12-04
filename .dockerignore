@@ -1,7 +1,12 @@
 # files that should not go in the docker images
 .git
+.git/
 .gitignore
 .env
+.env.*
+!.env.example
+venv/
+.venv/
 *.db
 *.db-wal
 *.db-shm
@@ -11,7 +16,14 @@
 **/*.pyc
 **/.pytest_cache/
 **/htmlcov/
+**/tests/
 *.zip
-profiling/*/output/
-postman/
+sprint2_testkit/
+profiling/
+database/*.db
+database/*.db-*
+backups/
+logs/
+certs/
 docs/
+postman/

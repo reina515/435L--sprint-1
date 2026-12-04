@@ -1,0 +1,49 @@
+Service: asset_service | variant: current | tool: cProfile
+Python 3.13.7 on macOS-26.5.2-arm64-arm-64bit-Mach-O
+Workload: 60 iterations of asset_workload against a seeded SQLite DB {'assets': 30000, 'vulnerabilities': 30000, 'incidents': 10000, 'threats': 5000, 'logs': 20000}
+------------------------------------------------------------------------------
+== top 15 by cumulative time ==
+         799041 function calls (794601 primitive calls) in 1.632 seconds
+
+   Ordered by: cumulative time
+   List reduced from 465 to 15 due to restriction <15>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        1    0.002    0.002    1.632    1.632 harness.py:95(asset_workload)
+      480    0.002    0.000    1.627    0.003 testing.py:204(open)
+      480    0.001    0.000    1.570    0.003 test.py:1062(open)
+      480    0.001    0.000    1.565    0.003 test.py:984(run_wsgi_app)
+      480    0.002    0.000    1.519    0.003 test.py:1230(run_wsgi_app)
+      480    0.001    0.000    1.509    0.003 app.py:1529(__call__)
+      480    0.001    0.000    1.508    0.003 app.py:1479(wsgi_app)
+      480    0.001    0.000    1.459    0.003 app.py:904(full_dispatch_request)
+      480    0.001    0.000    1.424    0.003 app.py:879(dispatch_request)
+      480    0.002    0.000    1.419    0.003 auth.py:153(wrapper)
+      300    0.000    0.000    0.932    0.003 test.py:1163(get)
+     5400    0.779    0.000    0.779    0.000 {method 'execute' of 'sqlite3.Connection' objects}
+      480    0.002    0.000    0.652    0.001 auth.py:84(authenticate)
+     1740    0.332    0.000    0.332    0.000 {method 'close' of 'sqlite3.Connection' objects}
+      480    0.001    0.000    0.322    0.001 auth.py:62(_load_user)
+
+
+== top 12 by own (internal) time ==
+         799041 function calls (794601 primitive calls) in 1.632 seconds
+
+   Ordered by: internal time
+   List reduced from 465 to 12 due to restriction <12>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+     5400    0.779    0.000    0.779    0.000 {method 'execute' of 'sqlite3.Connection' objects}
+     1740    0.332    0.000    0.332    0.000 {method 'close' of 'sqlite3.Connection' objects}
+     1740    0.099    0.000    0.110    0.000 {built-in method _sqlite3.connect}
+      180    0.032    0.000    0.032    0.000 {method 'commit' of 'sqlite3.Connection' objects}
+      240    0.026    0.000    0.026    0.000 {method 'fetchall' of 'sqlite3.Cursor' objects}
+      600    0.021    0.000    0.021    0.000 encoder.py:205(iterencode)
+    15360    0.010    0.000    0.010    0.000 models.py:5(__init__)
+   108622    0.009    0.000    0.011    0.000 {built-in method builtins.isinstance}
+      240    0.006    0.000    0.318    0.001 repository.py:75(search)
+    23160    0.005    0.000    0.005    0.000 {built-in method builtins.getattr}
+     3600    0.005    0.000    0.010    0.000 headers.py:388(set)
+      480    0.004    0.000    0.018    0.000 test.py:671(get_environ)
+
+

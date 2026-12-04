@@ -56,21 +56,28 @@ All 68 tests pass. `conftest.py` in the project folder makes every test use a te
 
 ## 3. Docker
 
-Each service has a `Dockerfile` (python 3.11 slim, only the needed files, runs as a normal user, no secrets inside). `docker-compose.yml` runs my three services together:
+Each service has a `Dockerfile` (python 3.11 slim, only the needed files, runs as user 10001, no secrets inside).
+
+**Whole team (all services):** `docker-compose.yml` is the team file. My three services are `user-service`, `audit-service` and `notification-service` on the `security-network` network, with the `security-data` and `security-logs` volumes.
 
 ```
-docker compose build
-docker compose up -d
-docker compose ps                      # status and ports
-docker compose logs --tail=20 audit_service
-docker compose stop audit_service
-docker compose start audit_service
-docker compose down                    # the database stays on the volume
+docker compose up --build -d
+docker compose ps
+docker compose logs --tail=20 audit-service
+docker compose stop audit-service
+docker compose start audit-service
+docker compose down                    # the volumes and the database stay
 ```
 
-- Network: `sidr_net`. The services call each other by name, for example `http://audit_service:5005`.
-- Volume: `sidr_db` mounted at `/app/data`, so the database is not lost when a container is removed.
-- Secrets come from `.env` through `env_file`.
+**Only my three services:** `docker-compose.reina.yml` is the file I used for the Docker part of my report (network `sidr_net`, volume `sidr_db`).
+
+```
+docker compose -f docker-compose.reina.yml up --build -d
+docker compose -f docker-compose.reina.yml ps
+docker compose -f docker-compose.reina.yml down
+```
+
+The secrets come from `.env` through `env_file` and are not in the images.
 
 ## 4. Profiling
 
@@ -143,7 +150,7 @@ If sending fails, the service saves it as Failed and does not crash.
 
 ### Database indexing (Audit service)
 
-I added indexes in `database/schema.sql` for the columns used by `/logs/search`: `idx_logs_severity`, `idx_logs_related_service`, `idx_logs_actor_username`, `idx_logs_action` and `idx_logs_sev_time`.
+I added indexes in `database/schema.sql` for the columns used by `/logs/search`: `idx_logs_severity`, `idx_logs_related_service`, `idx_logs_actor_username` and `idx_logs_sev_time`. The `action` column is covered by `idx_s2_logs_action`, which Hamed added on the same column, so I did not add a second one.
 
 ```
 python audit_service/indexing_benchmark.py
@@ -155,13 +162,14 @@ The benchmark uses a temporary database with 50,000 logs and runs the same searc
 
 - Build: `*/build.py`, `*/Makefile`, `tools/package_service.py`
 - Tests: `conftest.py`, `*/tests/`, `tests/test_e2e.py` (made safe)
-- Docker: `*/Dockerfile`, `docker-compose.yml`, `.dockerignore`
+- Docker: `*/Dockerfile`, my blocks in `docker-compose.yml`, `docker-compose.reina.yml`, `.dockerignore`
 - Profiling: `profiling/`, `audit_service/indexing_benchmark.py`, `requirements-dev.txt`
 - MFA: `user_service/mfa.py`, `user_service/routes.py`
 - Notifications: `notification_service/providers.py`, `notification_service/deliveries.py`, `notification_service/routes.py`
 - Optimizations: `models.py` and `repository.py` of my three services
 - Status checks: `/status/dependencies` in the three `routes.py`
 - Database: new indexes and the `user_mfa` and `notification_deliveries` tables in `database/schema.sql`
+- `requirements.txt`: added `pyotp` for MFA
 - Demo helpers: `tools/break_tables.py`, `tools/restore_tables.py`, `tools/check_db.py`, `tools/seed_demo_users.py`
 
 ## Limitations

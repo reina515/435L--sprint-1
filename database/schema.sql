@@ -52,7 +52,10 @@ CREATE TABLE IF NOT EXISTS incidents (
     status              TEXT NOT NULL DEFAULT 'Open'
                         CHECK (status IN ('Open', 'Under Investigation', 'Mitigated', 'Resolved', 'Closed')),
     created_at          TEXT NOT NULL DEFAULT (strftime('%Y-%m-%d %H:%M:%S', 'now')),
-    resolved_at         TEXT
+    resolved_at         TEXT,
+    -- Sprint 2 (Hayam Itani): last assignment, status change or note (Incomplete Workflow Alerts).
+    -- Databases made before Sprint 2 get this column from shared/db.py (ADDED_COLUMNS).
+    last_activity_at    TEXT
 );
 
 CREATE TABLE IF NOT EXISTS investigation_notes (
@@ -73,6 +76,25 @@ CREATE TABLE IF NOT EXISTS threats (
     source       TEXT NOT NULL,
     date_added   TEXT NOT NULL DEFAULT (strftime('%Y-%m-%d %H:%M:%S', 'now')),
     UNIQUE (threat_type, threat_value)
+);
+
+-- Sprint 2 (Hayam Itani) - External Threat-Intelligence Feed: the latest converted answer of each
+-- outside feed about an indicator. Deleted together with the indicator.
+CREATE TABLE IF NOT EXISTS threat_enrichments (
+    enrichment_id      INTEGER PRIMARY KEY AUTOINCREMENT,
+    threat_id          INTEGER NOT NULL REFERENCES threats(threat_id) ON DELETE CASCADE,
+    source             TEXT NOT NULL,
+    found              INTEGER NOT NULL CHECK (found IN (0, 1)),
+    risk_score         INTEGER CHECK (risk_score IS NULL OR (risk_score >= 0 AND risk_score <= 100)),
+    verdict            TEXT,
+    suggested_severity TEXT CHECK (suggested_severity IS NULL
+                                   OR suggested_severity IN ('Low', 'Medium', 'High', 'Critical')),
+    categories         TEXT NOT NULL DEFAULT '[]',
+    first_seen         TEXT,
+    last_seen          TEXT,
+    report_count       INTEGER,
+    retrieved_at       TEXT NOT NULL,
+    UNIQUE (threat_id, source)
 );
 
 CREATE TABLE IF NOT EXISTS logs (
@@ -158,24 +180,20 @@ CREATE TABLE IF NOT EXISTS response_actions (
     status           TEXT NOT NULL DEFAULT 'Pending' CHECK (status IN ('Pending', 'In Progress', 'Completed')),
     assigned_user_id INTEGER REFERENCES users(user_id) ON DELETE SET NULL,
     completed_at     TEXT,
+    -- Sprint 2 (Hayam Itani): when the step was added (Incomplete Workflow Alerts).
+    -- Databases made before Sprint 2 get this column from shared/db.py (ADDED_COLUMNS).
+    created_at       TEXT,
     UNIQUE (playbook_id, step_number)
 );
 
--- =====================================================================
--- Sprint II enhancement (Reina Hani): additional Security Audit Logging
--- indexes on the remaining search columns. Sprint I already indexed
--- original_user_id and timestamp; these cover the other /logs/search
--- filters (severity, related_service, actor_username, action) and a
--- composite for the common "severity over time" query.
--- =====================================================================
+-- Sprint 2 (Reina Hani) - indexes for the /logs/search filters (severity, related service, user name)
+-- and for "severity over time". The action column is covered by idx_s2_logs_action below.
 CREATE INDEX IF NOT EXISTS idx_logs_severity         ON logs(severity);
 CREATE INDEX IF NOT EXISTS idx_logs_related_service  ON logs(related_service);
 CREATE INDEX IF NOT EXISTS idx_logs_actor_username   ON logs(actor_username COLLATE NOCASE);
-CREATE INDEX IF NOT EXISTS idx_logs_action           ON logs(action);
 CREATE INDEX IF NOT EXISTS idx_logs_sev_time         ON logs(severity, timestamp);
 
--- Sprint II enhancement (Reina Hani): table for the Multi-Factor
--- Authentication enrollment state of each user (Users service).
+-- Sprint 2 (Reina Hani) - MFA: the secret of each user and if mfa is on (users service)
 CREATE TABLE IF NOT EXISTS user_mfa (
     user_id    INTEGER PRIMARY KEY REFERENCES users(user_id) ON DELETE CASCADE,
     secret     TEXT    NOT NULL,
@@ -184,8 +202,7 @@ CREATE TABLE IF NOT EXISTS user_mfa (
     enabled_at TEXT
 );
 
--- Sprint II enhancement (Reina Hani): delivery tracking for the
--- third-party notification provider (Notification service).
+-- Sprint 2 (Reina Hani) - every try to send a notification with the provider (notification service)
 CREATE TABLE IF NOT EXISTS notification_deliveries (
     delivery_id     INTEGER PRIMARY KEY AUTOINCREMENT,
     notification_id INTEGER NOT NULL REFERENCES notifications(notification_id) ON DELETE CASCADE,
@@ -199,3 +216,45 @@ CREATE TABLE IF NOT EXISTS notification_deliveries (
     updated_at      TEXT
 );
 CREATE INDEX IF NOT EXISTS idx_deliveries_notification ON notification_deliveries(notification_id);
+
+-- Sprint 2 (Hayam Itani) - Incomplete Workflow Alerts: one row per alert sent, so an alert is never sent
+-- twice. The row is written BEFORE the notification ("claim") and removed again if the notification fails.
+-- since = when the waiting started; new activity gives a new "since", so an item stuck again is reported again.
+CREATE TABLE IF NOT EXISTS workflow_alerts (
+    alert_id        INTEGER PRIMARY KEY AUTOINCREMENT,
+    alert_type      TEXT NOT NULL CHECK (alert_type IN ('UNASSIGNED_INCIDENT', 'STALLED_INVESTIGATION',
+                                                        'PENDING_RESPONSE_STEP')),
+    item_id         INTEGER NOT NULL,          -- incident_id, or action_id for PENDING_RESPONSE_STEP
+    user_id         INTEGER NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+    since           TEXT NOT NULL,
+    title           TEXT NOT NULL,
+    notification_id INTEGER,
+    sent_at         TEXT NOT NULL DEFAULT (strftime('%Y-%m-%d %H:%M:%S', 'now')),
+    UNIQUE (alert_type, item_id, user_id, since)
+);
+
+-- indexes chosen from profiling + EXPLAIN QUERY PLAN
+-- (see profiling/explain_plans.py). IF NOT EXISTS keeps init_db() safe on an existing database.
+-- assets: search by criticality + department / type, exact ip lookups (the department/name filters are
+-- LIKE '%text%' searches, which no b-tree index can serve, so they get no index)
+CREATE INDEX IF NOT EXISTS idx_s2_assets_crit_dept   ON assets(criticality_level, department);
+CREATE INDEX IF NOT EXISTS idx_s2_assets_type_crit   ON assets(asset_type, criticality_level);
+CREATE INDEX IF NOT EXISTS idx_s2_assets_ip          ON assets(ip_address);
+-- foreign keys used when an asset is deleted (reference check + ON DELETE CASCADE/SET NULL)
+CREATE INDEX IF NOT EXISTS idx_s2_vuln_asset         ON vulnerabilities(asset_id);
+CREATE INDEX IF NOT EXISTS idx_s2_incidents_asset    ON incidents(asset_id);
+-- vulnerabilities: cve / status lookups and report breakdowns. (severity, status) matters even though a
+-- scan with LIMIT looks cheap: the rowid is the last key of every index, so it returns matching rows
+-- already ordered by vulnerability_id and the query needs no sort. Measured: without it the planner picks
+-- a single-column index and has to sort (per_request.py showed that search 2.4x slower).
+CREATE INDEX IF NOT EXISTS idx_s2_vuln_sev_status    ON vulnerabilities(severity, status);
+CREATE INDEX IF NOT EXISTS idx_s2_vuln_cve           ON vulnerabilities(cve_id);
+CREATE INDEX IF NOT EXISTS idx_s2_vuln_status        ON vulnerabilities(status);
+CREATE INDEX IF NOT EXISTS idx_s2_vuln_sev_cvss      ON vulnerabilities(severity, cvss_score DESC);
+-- reports: group-by / count queries over other services' tables
+CREATE INDEX IF NOT EXISTS idx_s2_incidents_sev_status ON incidents(severity, status);
+CREATE INDEX IF NOT EXISTS idx_s2_incidents_status   ON incidents(status);
+CREATE INDEX IF NOT EXISTS idx_s2_threats_severity   ON threats(severity);
+CREATE INDEX IF NOT EXISTS idx_s2_threats_type       ON threats(threat_type);
+CREATE INDEX IF NOT EXISTS idx_s2_threats_date       ON threats(date_added);
+CREATE INDEX IF NOT EXISTS idx_s2_logs_action        ON logs(action);

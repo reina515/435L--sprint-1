@@ -54,3 +54,10 @@ class ValidationError(Exception):
         super().__init__(message)
         self.message = message
         self.details = details
+
+
+# raised by the rate limiter, the handler in shared/hardening.py turns it into a 429
+class RateLimitExceeded(Exception):
+    def __init__(self, scope, limit, window, retry_after):
+        super().__init__("Rate limit exceeded")
+        self.scope, self.limit, self.window, self.retry_after = scope, limit, window, retry_after

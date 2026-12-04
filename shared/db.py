@@ -6,6 +6,19 @@ from shared.config import DATABASE_PATH, PROJECT_ROOT
 
 SCHEMA_PATH = os.path.join(PROJECT_ROOT, "database", "schema.sql")
 
+# Sprint 2 (Hayam Itani): columns added to tables that already existed in Sprint 1. CREATE TABLE IF NOT
+# EXISTS does not change a table that is already there, so init_db adds these to older databases.
+# (table, column, type, UPDATE that fills the column for the rows that already exist, or None)
+ADDED_COLUMNS = [
+    ("incidents", "last_activity_at", "TEXT",
+     "UPDATE incidents SET last_activity_at = MAX(created_at, COALESCE(resolved_at, created_at), "
+     "COALESCE((SELECT MAX(n.created_at) FROM investigation_notes n WHERE n.incident_id = incidents.incident_id), "
+     "created_at)) WHERE last_activity_at IS NULL"),
+    ("response_actions", "created_at", "TEXT",
+     "UPDATE response_actions SET created_at = (SELECT p.created_at FROM playbooks p "
+     "WHERE p.playbook_id = response_actions.playbook_id) WHERE created_at IS NULL"),
+]
+
 
 # opens a connection to the database with foreign keys turned on
 def get_db():
@@ -33,7 +46,23 @@ def init_db():
     try:
         conn.execute("PRAGMA journal_mode = WAL")
         conn.executescript(schema)
+        add_missing_columns(conn)
         conn.commit()
     finally:
         conn.close()
     restrict_file_permissions(DATABASE_PATH)
+
+
+# adds the ADDED_COLUMNS a database does not have yet and fills them for the rows already there
+def add_missing_columns(conn):
+    for table, column, column_type, fill in ADDED_COLUMNS:
+        existing = {row["name"] for row in conn.execute(f"PRAGMA table_info({table})")}
+        if column in existing:
+            continue
+        try:
+            conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {column_type}")
+        except sqlite3.OperationalError as exc:
+            if "duplicate column" not in str(exc).lower():   # another service added it at the same moment
+                raise
+        if fill:
+            conn.execute(fill)

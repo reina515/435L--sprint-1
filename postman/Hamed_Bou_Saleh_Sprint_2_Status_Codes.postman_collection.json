@@ -1,0 +1,1138 @@
+{
+  "info": {
+    "name": "Hamed Bou Saleh - Sprint II - HTTP status codes",
+    "description": "Demonstrates 400, 401, 403, 404, 500 and 503 (plus 429 rate limiting) on the Asset, Vulnerability and Report services. Run '0 - Setup' first. Needs the services running and, for the 500/503 fault-injection requests, ENABLE_FAULT_INJECTION=true in .env. Set service_key to the SERVICE_API_KEY from .env.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "users_url",
+      "value": "http://127.0.0.1:5001"
+    },
+    {
+      "key": "asset_url",
+      "value": "http://127.0.0.1:5002"
+    },
+    {
+      "key": "report_url",
+      "value": "http://127.0.0.1:5006"
+    },
+    {
+      "key": "vuln_url",
+      "value": "http://127.0.0.1:5007"
+    },
+    {
+      "key": "service_key",
+      "value": "PASTE SERVICE_API_KEY FROM .env"
+    },
+    {
+      "key": "admin_token",
+      "value": ""
+    },
+    {
+      "key": "analyst_token",
+      "value": ""
+    },
+    {
+      "key": "employee_token",
+      "value": ""
+    },
+    {
+      "key": "rate_limit_reports",
+      "value": "10"
+    }
+  ],
+  "item": [
+    {
+      "name": "0 - Setup (run first)",
+      "item": [
+        {
+          "name": "Login as admin",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"login ok\", function () { pm.response.to.have.status(200); });",
+                  "pm.collectionVariables.set(\"admin_token\", pm.response.json().data.token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{users_url}}/Reina_Hani/users/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"username\": \"admin\", \"password\": \"Admin@12345\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Login as analyst",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"login ok\", function () { pm.response.to.have.status(200); });",
+                  "pm.collectionVariables.set(\"analyst_token\", pm.response.json().data.token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{users_url}}/Reina_Hani/users/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"username\": \"analyst\", \"password\": \"Analyst@12345\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Login as employee",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"login ok\", function () { pm.response.to.have.status(200); });",
+                  "pm.collectionVariables.set(\"employee_token\", pm.response.json().data.token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{users_url}}/Reina_Hani/users/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"username\": \"employee\", \"password\": \"Employee@12345\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "1 - Asset service (Hamed Bou Saleh)",
+      "item": [
+        {
+          "name": "400 Bad Request - missing required fields",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status is 400\", function () { pm.response.to.have.status(400); });",
+                  "pm.test(\"Error body has status=error and a message\", function () { const b = pm.response.json(); pm.expect(b.status).to.eql(\"error\"); pm.expect(b.message).to.be.a(\"string\").and.not.empty; });",
+                  "pm.test(\"Student name header present\", function () { pm.expect(pm.response.headers.get(\"X-Student-Name\")).to.eql(\"Hamed Bou Saleh\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{asset_url}}/Hamed_Bou_Saleh/assets",
+            "description": "POST /assets without asset_type, ip_address, owner_id... The body is not valid for the operation, so the service answers 400 and lists what is wrong.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"asset_name\": \"x\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "400 Bad Request - invalid IP address",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status is 400\", function () { pm.response.to.have.status(400); });",
+                  "pm.test(\"Error body has status=error and a message\", function () { const b = pm.response.json(); pm.expect(b.status).to.eql(\"error\"); pm.expect(b.message).to.be.a(\"string\").and.not.empty; });",
+                  "pm.test(\"Student name header present\", function () { pm.expect(pm.response.headers.get(\"X-Student-Name\")).to.eql(\"Hamed Bou Saleh\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{asset_url}}/Hamed_Bou_Saleh/assets",
+            "description": "The IP address 999.1.1.1 fails validation.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"asset_name\": \"Postman laptop\",\n  \"asset_type\": \"Workstation\",\n  \"ip_address\": \"999.1.1.1\",\n  \"owner_id\": 1,\n  \"department\": \"IT\",\n  \"criticality_level\": \"Low\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "401 Unauthorized - no token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status is 401\", function () { pm.response.to.have.status(401); });",
+                  "pm.test(\"Error body has status=error and a message\", function () { const b = pm.response.json(); pm.expect(b.status).to.eql(\"error\"); pm.expect(b.message).to.be.a(\"string\").and.not.empty; });",
+                  "pm.test(\"Student name header present\", function () { pm.expect(pm.response.headers.get(\"X-Student-Name\")).to.eql(\"Hamed Bou Saleh\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{asset_url}}/Hamed_Bou_Saleh/assets/1",
+            "description": "No Authorization header: the caller is not authenticated."
+          }
+        },
+        {
+          "name": "401 Unauthorized - invalid token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status is 401\", function () { pm.response.to.have.status(401); });",
+                  "pm.test(\"Error body has status=error and a message\", function () { const b = pm.response.json(); pm.expect(b.status).to.eql(\"error\"); pm.expect(b.message).to.be.a(\"string\").and.not.empty; });",
+                  "pm.test(\"Student name header present\", function () { pm.expect(pm.response.headers.get(\"X-Student-Name\")).to.eql(\"Hamed Bou Saleh\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer not.a.jwt"
+              }
+            ],
+            "url": "{{asset_url}}/Hamed_Bou_Saleh/assets/1",
+            "description": "A token that is not a valid JWT."
+          }
+        },
+        {
+          "name": "403 Forbidden - analyst tries to create an asset",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status is 403\", function () { pm.response.to.have.status(403); });",
+                  "pm.test(\"Error body has status=error and a message\", function () { const b = pm.response.json(); pm.expect(b.status).to.eql(\"error\"); pm.expect(b.message).to.be.a(\"string\").and.not.empty; });",
+                  "pm.test(\"Student name header present\", function () { pm.expect(pm.response.headers.get(\"X-Student-Name\")).to.eql(\"Hamed Bou Saleh\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{asset_url}}/Hamed_Bou_Saleh/assets",
+            "description": "Authenticated (valid token) but the Security Analyst role has no assets:create permission. The attempt is also written to the audit log.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{analyst_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"asset_name\": \"Postman laptop\",\n  \"asset_type\": \"Workstation\",\n  \"ip_address\": \"192.0.2.55\",\n  \"owner_id\": 1,\n  \"department\": \"IT\",\n  \"criticality_level\": \"Low\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "404 Not Found - asset does not exist",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status is 404\", function () { pm.response.to.have.status(404); });",
+                  "pm.test(\"Error body has status=error and a message\", function () { const b = pm.response.json(); pm.expect(b.status).to.eql(\"error\"); pm.expect(b.message).to.be.a(\"string\").and.not.empty; });",
+                  "pm.test(\"Student name header present\", function () { pm.expect(pm.response.headers.get(\"X-Student-Name\")).to.eql(\"Hamed Bou Saleh\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{asset_url}}/Hamed_Bou_Saleh/assets/999999",
+            "description": "A well-formed id that matches no asset.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "500 Internal Server Error - unexpected failure",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status is 500\", function () { pm.response.to.have.status(500); });",
+                  "pm.test(\"Error body has status=error and a message\", function () { const b = pm.response.json(); pm.expect(b.status).to.eql(\"error\"); pm.expect(b.message).to.be.a(\"string\").and.not.empty; });",
+                  "pm.test(\"Student name header present\", function () { pm.expect(pm.response.headers.get(\"X-Student-Name\")).to.eql(\"Hamed Bou Saleh\"); });",
+                  "pm.test(\"No stack trace, file paths or secrets in the body\", function () { const t = pm.response.text(); pm.expect(t).to.not.include(\"Traceback\"); pm.expect(t).to.not.include(\"/var/\"); pm.expect(t).to.not.include(\"secret\"); pm.expect(t).to.not.include(\"sqlite3.\"); });",
+                  "pm.test(\"Generic message only\", function () { pm.expect(pm.response.json().message).to.eql(\"Internal server error\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Service-Key",
+                "value": "{{service_key}}"
+              },
+              {
+                "key": "X-Inject-Fault",
+                "value": "unexpected"
+              }
+            ],
+            "url": "{{asset_url}}/Hamed_Bou_Saleh/assets/1",
+            "description": "Fault injection (needs ENABLE_FAULT_INJECTION=true in .env and the internal service key): the service raises an unexpected exception. The client only sees a generic message.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "500 Internal Server Error - database failure",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status is 500\", function () { pm.response.to.have.status(500); });",
+                  "pm.test(\"Error body has status=error and a message\", function () { const b = pm.response.json(); pm.expect(b.status).to.eql(\"error\"); pm.expect(b.message).to.be.a(\"string\").and.not.empty; });",
+                  "pm.test(\"Student name header present\", function () { pm.expect(pm.response.headers.get(\"X-Student-Name\")).to.eql(\"Hamed Bou Saleh\"); });",
+                  "pm.test(\"No stack trace, file paths or secrets in the body\", function () { const t = pm.response.text(); pm.expect(t).to.not.include(\"Traceback\"); pm.expect(t).to.not.include(\"/var/\"); pm.expect(t).to.not.include(\"secret\"); pm.expect(t).to.not.include(\"sqlite3.\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Service-Key",
+                "value": "{{service_key}}"
+              },
+              {
+                "key": "X-Inject-Fault",
+                "value": "db_error"
+              }
+            ],
+            "url": "{{asset_url}}/Hamed_Bou_Saleh/assets/1",
+            "description": "Injected sqlite3.DatabaseError containing a file path. The path must not reach the client.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "503 Service Unavailable - database locked (injected)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status is 503\", function () { pm.response.to.have.status(503); });",
+                  "pm.test(\"Error body has status=error and a message\", function () { const b = pm.response.json(); pm.expect(b.status).to.eql(\"error\"); pm.expect(b.message).to.be.a(\"string\").and.not.empty; });",
+                  "pm.test(\"Student name header present\", function () { pm.expect(pm.response.headers.get(\"X-Student-Name\")).to.eql(\"Hamed Bou Saleh\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Service-Key",
+                "value": "{{service_key}}"
+              },
+              {
+                "key": "X-Inject-Fault",
+                "value": "db_unavailable"
+              }
+            ],
+            "url": "{{asset_url}}/Hamed_Bou_Saleh/assets/1",
+            "description": "Injected 'database is locked' error: the service cannot process the request right now and tells the client to retry.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "503 Service Unavailable - Users service down (REAL)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status is 503\", function () { pm.response.to.have.status(503); });",
+                  "pm.test(\"Error body has status=error and a message\", function () { const b = pm.response.json(); pm.expect(b.status).to.eql(\"error\"); pm.expect(b.message).to.be.a(\"string\").and.not.empty; });",
+                  "pm.test(\"Student name header present\", function () { pm.expect(pm.response.headers.get(\"X-Student-Name\")).to.eql(\"Hamed Bou Saleh\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{asset_url}}/Hamed_Bou_Saleh/assets",
+            "description": "MANUAL: stop the Users service (Ctrl+C its terminal or 'docker compose stop users'), then send this. The Asset service cannot verify the owner and answers 503. After 3 failures the circuit breaker opens and the message changes to 'circuit open' (fails fast).",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"asset_name\": \"Postman laptop\",\n  \"asset_type\": \"Workstation\",\n  \"ip_address\": \"192.0.2.55\",\n  \"owner_id\": 1,\n  \"department\": \"IT\",\n  \"criticality_level\": \"Low\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "2 - Vulnerability service (Hamed Bou Saleh)",
+      "item": [
+        {
+          "name": "400 Bad Request - invalid CVE id",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status is 400\", function () { pm.response.to.have.status(400); });",
+                  "pm.test(\"Error body has status=error and a message\", function () { const b = pm.response.json(); pm.expect(b.status).to.eql(\"error\"); pm.expect(b.message).to.be.a(\"string\").and.not.empty; });",
+                  "pm.test(\"Student name header present\", function () { pm.expect(pm.response.headers.get(\"X-Student-Name\")).to.eql(\"Hamed Bou Saleh\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{vuln_url}}/Hamed_Bou_Saleh/vulnerabilities",
+            "description": "cve_id must look like CVE-YYYY-NNNN.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Test vuln\",\n  \"description\": \"some description\",\n  \"cve_id\": \"not-a-cve\",\n  \"cvss_score\": 7.5,\n  \"severity\": \"High\",\n  \"asset_id\": 1,\n  \"discovery_source\": \"scanner\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "400 Bad Request - CVSS out of range",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status is 400\", function () { pm.response.to.have.status(400); });",
+                  "pm.test(\"Error body has status=error and a message\", function () { const b = pm.response.json(); pm.expect(b.status).to.eql(\"error\"); pm.expect(b.message).to.be.a(\"string\").and.not.empty; });",
+                  "pm.test(\"Student name header present\", function () { pm.expect(pm.response.headers.get(\"X-Student-Name\")).to.eql(\"Hamed Bou Saleh\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{vuln_url}}/Hamed_Bou_Saleh/vulnerabilities",
+            "description": "cvss_score 11 is outside 0.0-10.0.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Test vuln\",\n  \"description\": \"some description\",\n  \"cve_id\": \"CVE-2026-0001\",\n  \"cvss_score\": 11,\n  \"severity\": \"High\",\n  \"asset_id\": 1,\n  \"discovery_source\": \"scanner\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "401 Unauthorized - no token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status is 401\", function () { pm.response.to.have.status(401); });",
+                  "pm.test(\"Error body has status=error and a message\", function () { const b = pm.response.json(); pm.expect(b.status).to.eql(\"error\"); pm.expect(b.message).to.be.a(\"string\").and.not.empty; });",
+                  "pm.test(\"Student name header present\", function () { pm.expect(pm.response.headers.get(\"X-Student-Name\")).to.eql(\"Hamed Bou Saleh\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{vuln_url}}/Hamed_Bou_Saleh/vulnerabilities",
+            "description": "No Authorization header."
+          }
+        },
+        {
+          "name": "403 Forbidden - analyst tries to delete",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status is 403\", function () { pm.response.to.have.status(403); });",
+                  "pm.test(\"Error body has status=error and a message\", function () { const b = pm.response.json(); pm.expect(b.status).to.eql(\"error\"); pm.expect(b.message).to.be.a(\"string\").and.not.empty; });",
+                  "pm.test(\"Student name header present\", function () { pm.expect(pm.response.headers.get(\"X-Student-Name\")).to.eql(\"Hamed Bou Saleh\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{vuln_url}}/Hamed_Bou_Saleh/vulnerabilities/1",
+            "description": "Analysts may update vulnerabilities but not delete them.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{analyst_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "403 Forbidden - employee reads vulnerabilities",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status is 403\", function () { pm.response.to.have.status(403); });",
+                  "pm.test(\"Error body has status=error and a message\", function () { const b = pm.response.json(); pm.expect(b.status).to.eql(\"error\"); pm.expect(b.message).to.be.a(\"string\").and.not.empty; });",
+                  "pm.test(\"Student name header present\", function () { pm.expect(pm.response.headers.get(\"X-Student-Name\")).to.eql(\"Hamed Bou Saleh\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{vuln_url}}/Hamed_Bou_Saleh/vulnerabilities",
+            "description": "Regular employees have no access to vulnerability records.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{employee_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "404 Not Found - vulnerability does not exist",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status is 404\", function () { pm.response.to.have.status(404); });",
+                  "pm.test(\"Error body has status=error and a message\", function () { const b = pm.response.json(); pm.expect(b.status).to.eql(\"error\"); pm.expect(b.message).to.be.a(\"string\").and.not.empty; });",
+                  "pm.test(\"Student name header present\", function () { pm.expect(pm.response.headers.get(\"X-Student-Name\")).to.eql(\"Hamed Bou Saleh\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{vuln_url}}/Hamed_Bou_Saleh/vulnerabilities/999999",
+            "description": "No vulnerability with that id.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "500 Internal Server Error - unexpected failure",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status is 500\", function () { pm.response.to.have.status(500); });",
+                  "pm.test(\"Error body has status=error and a message\", function () { const b = pm.response.json(); pm.expect(b.status).to.eql(\"error\"); pm.expect(b.message).to.be.a(\"string\").and.not.empty; });",
+                  "pm.test(\"Student name header present\", function () { pm.expect(pm.response.headers.get(\"X-Student-Name\")).to.eql(\"Hamed Bou Saleh\"); });",
+                  "pm.test(\"No stack trace, file paths or secrets in the body\", function () { const t = pm.response.text(); pm.expect(t).to.not.include(\"Traceback\"); pm.expect(t).to.not.include(\"/var/\"); pm.expect(t).to.not.include(\"secret\"); pm.expect(t).to.not.include(\"sqlite3.\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Service-Key",
+                "value": "{{service_key}}"
+              },
+              {
+                "key": "X-Inject-Fault",
+                "value": "unexpected"
+              }
+            ],
+            "url": "{{vuln_url}}/Hamed_Bou_Saleh/vulnerabilities/1",
+            "description": "Fault injection, see the asset folder.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "503 Service Unavailable - database locked (injected)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status is 503\", function () { pm.response.to.have.status(503); });",
+                  "pm.test(\"Error body has status=error and a message\", function () { const b = pm.response.json(); pm.expect(b.status).to.eql(\"error\"); pm.expect(b.message).to.be.a(\"string\").and.not.empty; });",
+                  "pm.test(\"Student name header present\", function () { pm.expect(pm.response.headers.get(\"X-Student-Name\")).to.eql(\"Hamed Bou Saleh\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Service-Key",
+                "value": "{{service_key}}"
+              },
+              {
+                "key": "X-Inject-Fault",
+                "value": "db_unavailable"
+              }
+            ],
+            "url": "{{vuln_url}}/Hamed_Bou_Saleh/vulnerabilities/1",
+            "description": "Injected 'database is locked'.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "503 Service Unavailable - Asset service down (REAL)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status is 503\", function () { pm.response.to.have.status(503); });",
+                  "pm.test(\"Error body has status=error and a message\", function () { const b = pm.response.json(); pm.expect(b.status).to.eql(\"error\"); pm.expect(b.message).to.be.a(\"string\").and.not.empty; });",
+                  "pm.test(\"Student name header present\", function () { pm.expect(pm.response.headers.get(\"X-Student-Name\")).to.eql(\"Hamed Bou Saleh\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{vuln_url}}/Hamed_Bou_Saleh/vulnerabilities",
+            "description": "MANUAL: stop the Asset service, then send this. The vulnerability service cannot verify the asset.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Test vuln\",\n  \"description\": \"some description\",\n  \"cve_id\": \"CVE-2026-0001\",\n  \"cvss_score\": 7.5,\n  \"severity\": \"High\",\n  \"asset_id\": 1,\n  \"discovery_source\": \"scanner\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "3 - Report service (Hamed Bou Saleh)",
+      "item": [
+        {
+          "name": "400 Bad Request - invalid severity filter",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status is 400\", function () { pm.response.to.have.status(400); });",
+                  "pm.test(\"Error body has status=error and a message\", function () { const b = pm.response.json(); pm.expect(b.status).to.eql(\"error\"); pm.expect(b.message).to.be.a(\"string\").and.not.empty; });",
+                  "pm.test(\"Student name header present\", function () { pm.expect(pm.response.headers.get(\"X-Student-Name\")).to.eql(\"Hamed Bou Saleh\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{report_url}}/Hamed_Bou_Saleh/reports/vulnerabilities?severity=bogus",
+            "description": "The optional severity filter only accepts Low, Medium, High or Critical.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "401 Unauthorized - no token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status is 401\", function () { pm.response.to.have.status(401); });",
+                  "pm.test(\"Error body has status=error and a message\", function () { const b = pm.response.json(); pm.expect(b.status).to.eql(\"error\"); pm.expect(b.message).to.be.a(\"string\").and.not.empty; });",
+                  "pm.test(\"Student name header present\", function () { pm.expect(pm.response.headers.get(\"X-Student-Name\")).to.eql(\"Hamed Bou Saleh\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{report_url}}/Hamed_Bou_Saleh/reports/summary",
+            "description": "No Authorization header."
+          }
+        },
+        {
+          "name": "403 Forbidden - analyst generates a report",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status is 403\", function () { pm.response.to.have.status(403); });",
+                  "pm.test(\"Error body has status=error and a message\", function () { const b = pm.response.json(); pm.expect(b.status).to.eql(\"error\"); pm.expect(b.message).to.be.a(\"string\").and.not.empty; });",
+                  "pm.test(\"Student name header present\", function () { pm.expect(pm.response.headers.get(\"X-Student-Name\")).to.eql(\"Hamed Bou Saleh\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{report_url}}/Hamed_Bou_Saleh/reports/summary",
+            "description": "Only the Security Administrator and the Auditor may generate reports.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{analyst_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "404 Not Found - unknown report",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status is 404\", function () { pm.response.to.have.status(404); });",
+                  "pm.test(\"Error body has status=error and a message\", function () { const b = pm.response.json(); pm.expect(b.status).to.eql(\"error\"); pm.expect(b.message).to.be.a(\"string\").and.not.empty; });",
+                  "pm.test(\"Student name header present\", function () { pm.expect(pm.response.headers.get(\"X-Student-Name\")).to.eql(\"Hamed Bou Saleh\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{report_url}}/Hamed_Bou_Saleh/reports/nonexistent",
+            "description": "There is no such report.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "500 Internal Server Error - unexpected failure",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status is 500\", function () { pm.response.to.have.status(500); });",
+                  "pm.test(\"Error body has status=error and a message\", function () { const b = pm.response.json(); pm.expect(b.status).to.eql(\"error\"); pm.expect(b.message).to.be.a(\"string\").and.not.empty; });",
+                  "pm.test(\"Student name header present\", function () { pm.expect(pm.response.headers.get(\"X-Student-Name\")).to.eql(\"Hamed Bou Saleh\"); });",
+                  "pm.test(\"No stack trace, file paths or secrets in the body\", function () { const t = pm.response.text(); pm.expect(t).to.not.include(\"Traceback\"); pm.expect(t).to.not.include(\"/var/\"); pm.expect(t).to.not.include(\"secret\"); pm.expect(t).to.not.include(\"sqlite3.\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Service-Key",
+                "value": "{{service_key}}"
+              },
+              {
+                "key": "X-Inject-Fault",
+                "value": "unexpected"
+              }
+            ],
+            "url": "{{report_url}}/Hamed_Bou_Saleh/reports/summary",
+            "description": "Fault injection.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "503 Service Unavailable - database locked (injected)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status is 503\", function () { pm.response.to.have.status(503); });",
+                  "pm.test(\"Error body has status=error and a message\", function () { const b = pm.response.json(); pm.expect(b.status).to.eql(\"error\"); pm.expect(b.message).to.be.a(\"string\").and.not.empty; });",
+                  "pm.test(\"Student name header present\", function () { pm.expect(pm.response.headers.get(\"X-Student-Name\")).to.eql(\"Hamed Bou Saleh\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Service-Key",
+                "value": "{{service_key}}"
+              },
+              {
+                "key": "X-Inject-Fault",
+                "value": "db_unavailable"
+              }
+            ],
+            "url": "{{report_url}}/Hamed_Bou_Saleh/reports/summary",
+            "description": "Injected 'database is locked'.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "4 - Rate limit (run this folder with 13 iterations)",
+      "item": [
+        {
+          "name": "429 Too Many Requests - rate limit (Collection Runner, iterations = 13)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const limit = parseInt(pm.collectionVariables.get(\"rate_limit_reports\"));",
+                  "const expected = pm.info.iteration < limit ? 200 : 429;",
+                  "pm.test(\"iteration \" + (pm.info.iteration + 1) + \": \" + expected, function () { pm.response.to.have.status(expected); });",
+                  "if (expected === 429) { pm.test(\"Retry-After header present\", function () { pm.expect(pm.response.headers.get(\"Retry-After\")).to.be.ok; }); pm.test(\"X-RateLimit-Limit header present\", function () { pm.expect(pm.response.headers.get(\"X-RateLimit-Limit\")).to.eql(String(limit)); }); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{report_url}}/Hamed_Bou_Saleh/reports/summary",
+            "description": "Enhancement: Rate limiting. Run THIS folder in the Collection Runner with 13 iterations (RATE_LIMIT_REPORTS defaults to 10 per 60 s): iterations 1-10 return 200, then 429 with Retry-After and X-RateLimit-* headers. Screenshot the runner results and one 429 response.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

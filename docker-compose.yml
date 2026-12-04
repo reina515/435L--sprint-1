@@ -1,71 +1,316 @@
-# docker compose for my 3 services (users, audit logging, notifications)
-# start: docker compose up -d   status: docker compose ps   stop: docker compose down
-# the services talk to each other by name on sidr_net, the database is on the sidr_db volume
-# the secrets come from .env and are not in the images
+# Docker Compose (Sprint 2) - starts the services as containers on one network, with the database
+# and the service log files on volumes so they stay when the containers are removed.
+#
+# Run from the project root (needs the .env file made by `python setup_env.py`):
+#   docker compose up --build -d     build the images and start the containers
+#   docker compose ps                list the running containers
+#   docker compose down              stop and remove the containers (the volume and its data stay)
+#
+# Hayam Itani: incident-service (5003), threat-service (5004), playbook-service (5009),
+#              threat-feed (5010, mock outside feed for the threat service).
+# Hamed Bou Saleh: asset-service (5002), report-service (5006), vulnerability-service (5007).
+# Reina Hani: user-service (5001), audit-service (5005), notification-service (5008).
+# The other services join the same way: one block each, same network and volume.
+
+name: security-system                                    # prefix of the network and volume names
 
 services:
-  user_service:
+  # one-off job: gives the two volumes to user 10001, so the containers (all run as 10001) can write to them
+  volume-init:
+    image: python:3.12-alpine
+    user: root
+    command: ["sh", "-c", "chown -R 10001:10001 /app/data /app/logs"]
+    volumes:
+      - security-data:/app/data
+      - security-logs:/app/logs
+    restart: "no"
+
+  # one-off job (Hamed Bou Saleh): creates the tables and the test accounts on the volume, then exits
+  db-setup:
+    build:
+      context: .
+      dockerfile: Dockerfile.base
+    image: db-setup
+    container_name: db-setup
+    user: "10001:10001"
+    command: ["sh", "-c", "python database/init_db.py && python database/seed.py"]
+    env_file: .env
+    environment:
+      HOST: 0.0.0.0
+      DATABASE_PATH: /app/data/security.db
+      USER_SERVICE_URL: http://user-service:5001
+      AUDIT_SERVICE_URL: http://audit-service:5005
+      NOTIFICATION_SERVICE_URL: http://notification-service:5008
+    volumes:
+      - security-data:/app/data
+      - security-logs:/app/logs
+    networks:
+      - security-network
+    depends_on:
+      volume-init:
+        condition: service_completed_successfully
+    restart: "no"
+
+  incident-service:
+    build:
+      context: .
+      dockerfile: incident_service/Dockerfile
+    image: incident-service
+    container_name: incident-service
+    user: "10001:10001"
+    depends_on:
+      volume-init:
+        condition: service_completed_successfully
+      db-setup:
+        condition: service_completed_successfully
+    env_file: .env                                       # secrets are read at run time, not built into the image
+    environment:
+      HOST: 0.0.0.0                                      # listen on the container's network, not only inside it
+      DATABASE_PATH: /app/data/security.db               # on the security-data volume
+      USER_SERVICE_URL: http://user-service:5001         # other services are reached by their container name
+      AUDIT_SERVICE_URL: http://audit-service:5005
+      NOTIFICATION_SERVICE_URL: http://notification-service:5008
+    ports:
+      - "5003:5003"
+    volumes:
+      - security-data:/app/data
+      - security-logs:/app/logs                          # service log files (security events)
+    networks:
+      - security-network
+
+  threat-service:
+    build:
+      context: .
+      dockerfile: threat_service/Dockerfile
+    image: threat-service
+    container_name: threat-service
+    user: "10001:10001"
+    depends_on:
+      volume-init:
+        condition: service_completed_successfully
+      db-setup:
+        condition: service_completed_successfully
+    env_file: .env
+    environment:
+      HOST: 0.0.0.0
+      DATABASE_PATH: /app/data/security.db
+      USER_SERVICE_URL: http://user-service:5001
+      AUDIT_SERVICE_URL: http://audit-service:5005
+      NOTIFICATION_SERVICE_URL: http://notification-service:5008
+      THREAT_FEED_URL: http://threat-feed:5010               # Sprint 2: outside feed (the mock below)
+    ports:
+      - "5004:5004"
+    volumes:
+      - security-data:/app/data
+      - security-logs:/app/logs
+    networks:
+      - security-network
+
+  # Sprint 2 (Hayam Itani): mock outside threat-intelligence feed with made-up data, no secrets
+  threat-feed:
+    build:
+      context: .
+      dockerfile: mock_threat_feed/Dockerfile
+    image: threat-feed
+    container_name: threat-feed
+    environment:
+      HOST: 0.0.0.0
+    ports:
+      - "5010:5010"
+    networks:
+      - security-network
+
+  playbook-service:
+    build:
+      context: .
+      dockerfile: playbook_service/Dockerfile
+    image: playbook-service
+    container_name: playbook-service
+    user: "10001:10001"
+    depends_on:
+      volume-init:
+        condition: service_completed_successfully
+      db-setup:
+        condition: service_completed_successfully
+    env_file: .env
+    environment:
+      HOST: 0.0.0.0
+      DATABASE_PATH: /app/data/security.db
+      USER_SERVICE_URL: http://user-service:5001
+      AUDIT_SERVICE_URL: http://audit-service:5005
+      NOTIFICATION_SERVICE_URL: http://notification-service:5008
+    ports:
+      - "5009:5009"
+    volumes:
+      - security-data:/app/data
+      - security-logs:/app/logs
+    networks:
+      - security-network
+  # Sprint 2 (Hamed Bou Saleh): asset, report and vulnerability services
+  asset-service:
+    build:
+      context: .
+      dockerfile: asset_service/Dockerfile
+    image: asset-service
+    container_name: asset-service
+    user: "10001:10001"
+    depends_on:
+      volume-init:
+        condition: service_completed_successfully
+      db-setup:
+        condition: service_completed_successfully
+    env_file: .env
+    environment:
+      HOST: 0.0.0.0
+      DATABASE_PATH: /app/data/security.db
+      USER_SERVICE_URL: http://user-service:5001
+      AUDIT_SERVICE_URL: http://audit-service:5005
+    ports:
+      - "5002:5002"
+    volumes:
+      - security-data:/app/data
+      - security-logs:/app/logs
+    networks:
+      - security-network
+
+  report-service:
+    build:
+      context: .
+      dockerfile: report_service/Dockerfile
+    image: report-service
+    container_name: report-service
+    user: "10001:10001"
+    depends_on:
+      volume-init:
+        condition: service_completed_successfully
+      db-setup:
+        condition: service_completed_successfully
+    env_file: .env
+    environment:
+      HOST: 0.0.0.0
+      DATABASE_PATH: /app/data/security.db
+      USER_SERVICE_URL: http://user-service:5001
+      AUDIT_SERVICE_URL: http://audit-service:5005
+    ports:
+      - "5006:5006"
+    volumes:
+      - security-data:/app/data
+      - security-logs:/app/logs
+    networks:
+      - security-network
+
+  vulnerability-service:
+    build:
+      context: .
+      dockerfile: vulnerability_service/Dockerfile
+    image: vulnerability-service
+    container_name: vulnerability-service
+    user: "10001:10001"
+    depends_on:
+      volume-init:
+        condition: service_completed_successfully
+      db-setup:
+        condition: service_completed_successfully
+    env_file: .env
+    environment:
+      HOST: 0.0.0.0
+      DATABASE_PATH: /app/data/security.db
+      USER_SERVICE_URL: http://user-service:5001
+      AUDIT_SERVICE_URL: http://audit-service:5005
+      ASSET_SERVICE_URL: http://asset-service:5002
+    ports:
+      - "5007:5007"
+    volumes:
+      - security-data:/app/data
+      - security-logs:/app/logs
+    networks:
+      - security-network
+
+  # Sprint 2 (Reina Hani): users, audit logging and notification services
+  user-service:
     build:
       context: .
       dockerfile: user_service/Dockerfile
-    image: reina/user_service:2.0.0
-    ports:
-      - "5001:5001"
-    env_file: [.env]
+    image: user-service
+    container_name: user-service
+    user: "10001:10001"
+    depends_on:
+      volume-init:
+        condition: service_completed_successfully
+      db-setup:
+        condition: service_completed_successfully
+    env_file: .env
     environment:
       HOST: 0.0.0.0
       DATABASE_PATH: /app/data/security.db
-      USER_SERVICE_URL: http://user_service:5001
-      AUDIT_SERVICE_URL: http://audit_service:5005
-      NOTIFICATION_SERVICE_URL: http://notification_service:5008
+      USER_SERVICE_URL: http://user-service:5001
+      AUDIT_SERVICE_URL: http://audit-service:5005
+      NOTIFICATION_SERVICE_URL: http://notification-service:5008
+    ports:
+      - "5001:5001"
     volumes:
-      - sidr_db:/app/data
-    networks: [sidr_net]
-    restart: unless-stopped
+      - security-data:/app/data
+      - security-logs:/app/logs
+    networks:
+      - security-network
 
-  audit_service:
+  audit-service:
     build:
       context: .
       dockerfile: audit_service/Dockerfile
-    image: reina/audit_service:2.0.0
-    ports:
-      - "5005:5005"
-    env_file: [.env]
+    image: audit-service
+    container_name: audit-service
+    user: "10001:10001"
+    depends_on:
+      volume-init:
+        condition: service_completed_successfully
+      db-setup:
+        condition: service_completed_successfully
+    env_file: .env
     environment:
       HOST: 0.0.0.0
       DATABASE_PATH: /app/data/security.db
-      USER_SERVICE_URL: http://user_service:5001
-      AUDIT_SERVICE_URL: http://audit_service:5005
-      NOTIFICATION_SERVICE_URL: http://notification_service:5008
+      USER_SERVICE_URL: http://user-service:5001
+      AUDIT_SERVICE_URL: http://audit-service:5005
+      NOTIFICATION_SERVICE_URL: http://notification-service:5008
+    ports:
+      - "5005:5005"
     volumes:
-      - sidr_db:/app/data
-    networks: [sidr_net]
-    depends_on: [user_service]
-    restart: unless-stopped
+      - security-data:/app/data
+      - security-logs:/app/logs
+    networks:
+      - security-network
 
-  notification_service:
+  notification-service:
     build:
       context: .
       dockerfile: notification_service/Dockerfile
-    image: reina/notification_service:2.0.0
-    ports:
-      - "5008:5008"
-    env_file: [.env]
+    image: notification-service
+    container_name: notification-service
+    user: "10001:10001"
+    depends_on:
+      volume-init:
+        condition: service_completed_successfully
+      db-setup:
+        condition: service_completed_successfully
+    env_file: .env
     environment:
       HOST: 0.0.0.0
       DATABASE_PATH: /app/data/security.db
-      USER_SERVICE_URL: http://user_service:5001
-      AUDIT_SERVICE_URL: http://audit_service:5005
-      NOTIFICATION_SERVICE_URL: http://notification_service:5008
+      USER_SERVICE_URL: http://user-service:5001
+      AUDIT_SERVICE_URL: http://audit-service:5005
+      NOTIFICATION_SERVICE_URL: http://notification-service:5008
+    ports:
+      - "5008:5008"
     volumes:
-      - sidr_db:/app/data
-    networks: [sidr_net]
-    depends_on: [user_service]
-    restart: unless-stopped
+      - security-data:/app/data
+      - security-logs:/app/logs
+    networks:
+      - security-network
 
 networks:
-  sidr_net:
-    driver: bridge
+  security-network:
 
 volumes:
-  sidr_db:
+  security-data:
+  security-logs:

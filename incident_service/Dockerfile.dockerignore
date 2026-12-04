@@ -1,0 +1,29 @@
+# .dockerignore for incident_service/Dockerfile
+# Docker reads <Dockerfile>.dockerignore next to the Dockerfile when the image is built from the
+# project root. Everything is left out first, then only what this service needs is added back,
+# so .env, the database files and the certificates never end up inside the image.
+*
+!requirements.txt
+!shared/
+!database/schema.sql
+!incident_service/
+
+# same as Lab 8
+**/venv/
+**/.venv/
+**/__pycache__/
+incident_service/Dockerfile
+incident_service/Dockerfile.dockerignore
+
+# not needed to run the service
+**/*.pyc
+**/.coverage
+**/.pytest_cache/
+**/htmlcov/
+incident_service/tests/
+incident_service/target/
+incident_service/build.py
+incident_service/Makefile
+incident_service/pytest.ini
+incident_service/.coveragerc
+incident_service/.gitignore

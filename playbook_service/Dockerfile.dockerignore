@@ -1,0 +1,29 @@
+# .dockerignore for playbook_service/Dockerfile
+# Docker reads <Dockerfile>.dockerignore next to the Dockerfile when the image is built from the
+# project root. Everything is left out first, then only what this service needs is added back,
+# so .env, the database files and the certificates never end up inside the image.
+*
+!requirements.txt
+!shared/
+!database/schema.sql
+!playbook_service/
+
+# same as Lab 8
+**/venv/
+**/.venv/
+**/__pycache__/
+playbook_service/Dockerfile
+playbook_service/Dockerfile.dockerignore
+
+# not needed to run the service
+**/*.pyc
+**/.coverage
+**/.pytest_cache/
+**/htmlcov/
+playbook_service/tests/
+playbook_service/target/
+playbook_service/build.py
+playbook_service/Makefile
+playbook_service/pytest.ini
+playbook_service/.coveragerc
+playbook_service/.gitignore
