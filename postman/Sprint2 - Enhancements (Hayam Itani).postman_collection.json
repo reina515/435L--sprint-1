@@ -2,7 +2,7 @@
 	"info": {
 		"_postman_id": "19885f44-9efb-4243-802d-8151f2bc9868",
 		"name": "Sprint2 - Enhancements (Hayam Itani)",
-		"description": "**Student:** Hayam Itani\n\nSprint 2 - professional enhancements for Incident Management (3), Threat Intelligence (4) and Security Playbook (9).\n\n**1. External Threat-Intelligence Feed** (Threat Intelligence service): folders 1.x.\n\n**Before running:**\n1. Start all services with `python run_all.py` (it also starts the mock feed on port 5010) on a fresh database (`database/seed.py`) with the test assets added (see the README).\n2. Select the environment **Sprint1 local (Hayam Itani)**.\n3. Run folder 0, then the folders of each enhancement in order. Stop the mock feed before folder 1.2.\n\nEach request has a description, a status-code test and a saved example response.",
+		"description": "**Student:** Hayam Itani\n\nSprint 2 - professional enhancements for Incident Management (3), Threat Intelligence (4) and Security Playbook (9).\n\n**1. External Threat-Intelligence Feed** (Threat Intelligence service): folders 1.x.\n\n**2. Security Response Recommendation** (Playbook service): folders 2.x. Also needs the Asset (5002) and Vulnerability (5007) services; their URL is the collection variable `vulnerabilities_url`.\n\n**Before running:**\n1. Start all services with `python run_all.py` (it also starts the mock feed on port 5010) on a fresh database (`database/seed.py`) with the test assets added (see the README).\n2. Select the environment **Sprint1 local (Hayam Itani)**.\n3. Run folder 0, then the folders of each enhancement in order. Stop the mock feed before folder 1.2.\n\nEach request has a description, a status-code test and a saved example response.",
 		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
 	},
 	"item": [
@@ -2683,6 +2683,3477 @@
 					]
 				}
 			]
+		},
+		{
+			"name": "2.0 Recommendation - setup",
+			"description": "**Student:** Hayam Itani\n\nAdds the playbooks, the threat indicator, the open vulnerabilities and the incidents the recommendation requests use. Needs the Asset (5002) and Vulnerability (5007) services and the test assets (1 Finance laptop Medium, 2 Mail server High, 3 Customer database Critical).",
+			"item": [
+				{
+					"name": "Add playbook Malware containment",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 201 Created\", function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"if (pm.response.code === 201) {",
+									"    pm.environment.set(\"rec_containment_id\", pm.response.json().data.playbook_id);",
+									"}"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "{{playbooks_url}}/playbooks",
+							"host": [
+								"{{playbooks_url}}"
+							],
+							"path": [
+								"playbooks"
+							]
+						},
+						"description": "**Student:** Hayam Itani\n\nPlaybook for Malware incidents, severity Critical.\n\n**Expected:** `201 Created`",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{token_admin}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\"name\": \"Malware containment\", \"description\": \"Contain malware on servers before it spreads\", \"incident_category\": \"Malware\", \"severity\": \"Critical\"}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": [
+						{
+							"name": "Add playbook Malware containment",
+							"originalRequest": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\"name\": \"Malware containment\", \"description\": \"Contain malware on servers before it spreads\", \"incident_category\": \"Malware\", \"severity\": \"Critical\"}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{playbooks_url}}/playbooks",
+									"host": [
+										"{{playbooks_url}}"
+									],
+									"path": [
+										"playbooks"
+									]
+								}
+							},
+							"status": "CREATED",
+							"code": 201,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Server",
+									"value": "Werkzeug/3.1.9 Python/3.11.9"
+								},
+								{
+									"key": "Date",
+									"value": "Fri, 04 Dec 2026 09:51:52 GMT"
+								},
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								},
+								{
+									"key": "Content-Length",
+									"value": "347"
+								},
+								{
+									"key": "X-Student-Name",
+									"value": "Hayam Itani"
+								},
+								{
+									"key": "X-Service-Name",
+									"value": "Security Playbook and Response Automation Service"
+								},
+								{
+									"key": "X-Content-Type-Options",
+									"value": "nosniff"
+								},
+								{
+									"key": "X-Frame-Options",
+									"value": "DENY"
+								},
+								{
+									"key": "Cache-Control",
+									"value": "no-store"
+								},
+								{
+									"key": "Connection",
+									"value": "close"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"status\": \"success\",\n    \"message\": \"Playbook created successfully\",\n    \"data\": {\n        \"playbook_id\": 1,\n        \"name\": \"Malware containment\",\n        \"description\": \"Contain malware on servers before it spreads\",\n        \"incident_category\": \"Malware\",\n        \"severity\": \"Critical\",\n        \"created_by\": 1,\n        \"created_at\": \"2026-12-04 09:51:52\",\n        \"action_count\": 0,\n        \"progress\": {\n            \"completed\": 0,\n            \"total\": 0\n        },\n        \"actions\": []\n    }\n}"
+						}
+					]
+				},
+				{
+					"name": "Add step 1 to Malware containment",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 201 Created\", function () {",
+									"    pm.response.to.have.status(201);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "{{playbooks_url}}/playbooks/{{rec_containment_id}}/actions",
+							"host": [
+								"{{playbooks_url}}"
+							],
+							"path": [
+								"playbooks",
+								"{{rec_containment_id}}",
+								"actions"
+							]
+						},
+						"description": "**Student:** Hayam Itani\n\nSteps count towards the score (a playbook with steps ready is preferred).\n\n**Expected:** `201 Created`",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{token_admin}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\"description\": \"Isolate the affected host from the network\", \"step_number\": 1}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": [
+						{
+							"name": "Add step 1 to Malware containment",
+							"originalRequest": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\"description\": \"Isolate the affected host from the network\", \"step_number\": 1}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{playbooks_url}}/playbooks/{{rec_containment_id}}/actions",
+									"host": [
+										"{{playbooks_url}}"
+									],
+									"path": [
+										"playbooks",
+										"{{rec_containment_id}}",
+										"actions"
+									]
+								}
+							},
+							"status": "CREATED",
+							"code": 201,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Server",
+									"value": "Werkzeug/3.1.9 Python/3.11.9"
+								},
+								{
+									"key": "Date",
+									"value": "Fri, 04 Dec 2026 09:51:52 GMT"
+								},
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								},
+								{
+									"key": "Content-Length",
+									"value": "713"
+								},
+								{
+									"key": "X-Student-Name",
+									"value": "Hayam Itani"
+								},
+								{
+									"key": "X-Service-Name",
+									"value": "Security Playbook and Response Automation Service"
+								},
+								{
+									"key": "X-Content-Type-Options",
+									"value": "nosniff"
+								},
+								{
+									"key": "X-Frame-Options",
+									"value": "DENY"
+								},
+								{
+									"key": "Cache-Control",
+									"value": "no-store"
+								},
+								{
+									"key": "Connection",
+									"value": "close"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"status\": \"success\",\n    \"message\": \"Response action added successfully\",\n    \"data\": {\n        \"action\": {\n            \"action_id\": 1,\n            \"playbook_id\": 1,\n            \"description\": \"Isolate the affected host from the network\",\n            \"step_number\": 1,\n            \"status\": \"Pending\",\n            \"assigned_user_id\": null,\n            \"completed_at\": null\n        },\n        \"playbook\": {\n            \"playbook_id\": 1,\n            \"name\": \"Malware containment\",\n            \"description\": \"Contain malware on servers before it spreads\",\n            \"incident_category\": \"Malware\",\n            \"severity\": \"Critical\",\n            \"created_by\": 1,\n            \"created_at\": \"2026-12-04 09:51:52\",\n            \"action_count\": 1,\n            \"progress\": {\n                \"completed\": 0,\n                \"total\": 1\n            },\n            \"actions\": [\n                {\n                    \"action_id\": 1,\n                    \"playbook_id\": 1,\n                    \"description\": \"Isolate the affected host from the network\",\n                    \"step_number\": 1,\n                    \"status\": \"Pending\",\n                    \"assigned_user_id\": null,\n                    \"completed_at\": null\n                }\n            ]\n        }\n    }\n}"
+						}
+					]
+				},
+				{
+					"name": "Add step 2 to Malware containment",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 201 Created\", function () {",
+									"    pm.response.to.have.status(201);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "{{playbooks_url}}/playbooks/{{rec_containment_id}}/actions",
+							"host": [
+								"{{playbooks_url}}"
+							],
+							"path": [
+								"playbooks",
+								"{{rec_containment_id}}",
+								"actions"
+							]
+						},
+						"description": "**Student:** Hayam Itani\n\nSteps count towards the score (a playbook with steps ready is preferred).\n\n**Expected:** `201 Created`",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{token_admin}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\"description\": \"Collect memory and disk evidence\", \"step_number\": 2}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": [
+						{
+							"name": "Add step 2 to Malware containment",
+							"originalRequest": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\"description\": \"Collect memory and disk evidence\", \"step_number\": 2}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{playbooks_url}}/playbooks/{{rec_containment_id}}/actions",
+									"host": [
+										"{{playbooks_url}}"
+									],
+									"path": [
+										"playbooks",
+										"{{rec_containment_id}}",
+										"actions"
+									]
+								}
+							},
+							"status": "CREATED",
+							"code": 201,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Server",
+									"value": "Werkzeug/3.1.9 Python/3.11.9"
+								},
+								{
+									"key": "Date",
+									"value": "Fri, 04 Dec 2026 09:51:53 GMT"
+								},
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								},
+								{
+									"key": "Content-Length",
+									"value": "863"
+								},
+								{
+									"key": "X-Student-Name",
+									"value": "Hayam Itani"
+								},
+								{
+									"key": "X-Service-Name",
+									"value": "Security Playbook and Response Automation Service"
+								},
+								{
+									"key": "X-Content-Type-Options",
+									"value": "nosniff"
+								},
+								{
+									"key": "X-Frame-Options",
+									"value": "DENY"
+								},
+								{
+									"key": "Cache-Control",
+									"value": "no-store"
+								},
+								{
+									"key": "Connection",
+									"value": "close"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"status\": \"success\",\n    \"message\": \"Response action added successfully\",\n    \"data\": {\n        \"action\": {\n            \"action_id\": 2,\n            \"playbook_id\": 1,\n            \"description\": \"Collect memory and disk evidence\",\n            \"step_number\": 2,\n            \"status\": \"Pending\",\n            \"assigned_user_id\": null,\n            \"completed_at\": null\n        },\n        \"playbook\": {\n            \"playbook_id\": 1,\n            \"name\": \"Malware containment\",\n            \"description\": \"Contain malware on servers before it spreads\",\n            \"incident_category\": \"Malware\",\n            \"severity\": \"Critical\",\n            \"created_by\": 1,\n            \"created_at\": \"2026-12-04 09:51:52\",\n            \"action_count\": 2,\n            \"progress\": {\n                \"completed\": 0,\n                \"total\": 2\n            },\n            \"actions\": [\n                {\n                    \"action_id\": 1,\n                    \"playbook_id\": 1,\n                    \"description\": \"Isolate the affected host from the network\",\n                    \"step_number\": 1,\n                    \"status\": \"Pending\",\n                    \"assigned_user_id\": null,\n                    \"completed_at\": null\n                },\n                {\n                    \"action_id\": 2,\n                    \"playbook_id\": 1,\n                    \"description\": \"Collect memory and disk evidence\",\n                    \"step_number\": 2,\n                    \"status\": \"Pending\",\n                    \"assigned_user_id\": null,\n                    \"completed_at\": null\n                }\n            ]\n        }\n    }\n}"
+						}
+					]
+				},
+				{
+					"name": "Add step 3 to Malware containment",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 201 Created\", function () {",
+									"    pm.response.to.have.status(201);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "{{playbooks_url}}/playbooks/{{rec_containment_id}}/actions",
+							"host": [
+								"{{playbooks_url}}"
+							],
+							"path": [
+								"playbooks",
+								"{{rec_containment_id}}",
+								"actions"
+							]
+						},
+						"description": "**Student:** Hayam Itani\n\nSteps count towards the score (a playbook with steps ready is preferred).\n\n**Expected:** `201 Created`",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{token_admin}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\"description\": \"Remove the malware and restore from a clean backup\", \"step_number\": 3}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": [
+						{
+							"name": "Add step 3 to Malware containment",
+							"originalRequest": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\"description\": \"Remove the malware and restore from a clean backup\", \"step_number\": 3}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{playbooks_url}}/playbooks/{{rec_containment_id}}/actions",
+									"host": [
+										"{{playbooks_url}}"
+									],
+									"path": [
+										"playbooks",
+										"{{rec_containment_id}}",
+										"actions"
+									]
+								}
+							},
+							"status": "CREATED",
+							"code": 201,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Server",
+									"value": "Werkzeug/3.1.9 Python/3.11.9"
+								},
+								{
+									"key": "Date",
+									"value": "Fri, 04 Dec 2026 09:51:53 GMT"
+								},
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								},
+								{
+									"key": "Content-Length",
+									"value": "1059"
+								},
+								{
+									"key": "X-Student-Name",
+									"value": "Hayam Itani"
+								},
+								{
+									"key": "X-Service-Name",
+									"value": "Security Playbook and Response Automation Service"
+								},
+								{
+									"key": "X-Content-Type-Options",
+									"value": "nosniff"
+								},
+								{
+									"key": "X-Frame-Options",
+									"value": "DENY"
+								},
+								{
+									"key": "Cache-Control",
+									"value": "no-store"
+								},
+								{
+									"key": "Connection",
+									"value": "close"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"status\": \"success\",\n    \"message\": \"Response action added successfully\",\n    \"data\": {\n        \"action\": {\n            \"action_id\": 3,\n            \"playbook_id\": 1,\n            \"description\": \"Remove the malware and restore from a clean backup\",\n            \"step_number\": 3,\n            \"status\": \"Pending\",\n            \"assigned_user_id\": null,\n            \"completed_at\": null\n        },\n        \"playbook\": {\n            \"playbook_id\": 1,\n            \"name\": \"Malware containment\",\n            \"description\": \"Contain malware on servers before it spreads\",\n            \"incident_category\": \"Malware\",\n            \"severity\": \"Critical\",\n            \"created_by\": 1,\n            \"created_at\": \"2026-12-04 09:51:52\",\n            \"action_count\": 3,\n            \"progress\": {\n                \"completed\": 0,\n                \"total\": 3\n            },\n            \"actions\": [\n                {\n                    \"action_id\": 1,\n                    \"playbook_id\": 1,\n                    \"description\": \"Isolate the affected host from the network\",\n                    \"step_number\": 1,\n                    \"status\": \"Pending\",\n                    \"assigned_user_id\": null,\n                    \"completed_at\": null\n                },\n                {\n                    \"action_id\": 2,\n                    \"playbook_id\": 1,\n                    \"description\": \"Collect memory and disk evidence\",\n                    \"step_number\": 2,\n                    \"status\": \"Pending\",\n                    \"assigned_user_id\": null,\n                    \"completed_at\": null\n                },\n                {\n                    \"action_id\": 3,\n                    \"playbook_id\": 1,\n                    \"description\": \"Remove the malware and restore from a clean backup\",\n                    \"step_number\": 3,\n                    \"status\": \"Pending\",\n                    \"assigned_user_id\": null,\n                    \"completed_at\": null\n                }\n            ]\n        }\n    }\n}"
+						}
+					]
+				},
+				{
+					"name": "Add playbook Malware clean-up for workstations",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 201 Created\", function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"if (pm.response.code === 201) {",
+									"    pm.environment.set(\"rec_cleanup_id\", pm.response.json().data.playbook_id);",
+									"}"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "{{playbooks_url}}/playbooks",
+							"host": [
+								"{{playbooks_url}}"
+							],
+							"path": [
+								"playbooks"
+							]
+						},
+						"description": "**Student:** Hayam Itani\n\nPlaybook for Malware incidents, severity Low.\n\n**Expected:** `201 Created`",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{token_admin}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\"name\": \"Malware clean-up for workstations\", \"description\": \"Clean low-risk malware such as adware from a workstation\", \"incident_category\": \"Malware\", \"severity\": \"Low\"}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": [
+						{
+							"name": "Add playbook Malware clean-up for workstations",
+							"originalRequest": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\"name\": \"Malware clean-up for workstations\", \"description\": \"Clean low-risk malware such as adware from a workstation\", \"incident_category\": \"Malware\", \"severity\": \"Low\"}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{playbooks_url}}/playbooks",
+									"host": [
+										"{{playbooks_url}}"
+									],
+									"path": [
+										"playbooks"
+									]
+								}
+							},
+							"status": "CREATED",
+							"code": 201,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Server",
+									"value": "Werkzeug/3.1.9 Python/3.11.9"
+								},
+								{
+									"key": "Date",
+									"value": "Fri, 04 Dec 2026 09:51:53 GMT"
+								},
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								},
+								{
+									"key": "Content-Length",
+									"value": "368"
+								},
+								{
+									"key": "X-Student-Name",
+									"value": "Hayam Itani"
+								},
+								{
+									"key": "X-Service-Name",
+									"value": "Security Playbook and Response Automation Service"
+								},
+								{
+									"key": "X-Content-Type-Options",
+									"value": "nosniff"
+								},
+								{
+									"key": "X-Frame-Options",
+									"value": "DENY"
+								},
+								{
+									"key": "Cache-Control",
+									"value": "no-store"
+								},
+								{
+									"key": "Connection",
+									"value": "close"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"status\": \"success\",\n    \"message\": \"Playbook created successfully\",\n    \"data\": {\n        \"playbook_id\": 2,\n        \"name\": \"Malware clean-up for workstations\",\n        \"description\": \"Clean low-risk malware such as adware from a workstation\",\n        \"incident_category\": \"Malware\",\n        \"severity\": \"Low\",\n        \"created_by\": 1,\n        \"created_at\": \"2026-12-04 09:51:53\",\n        \"action_count\": 0,\n        \"progress\": {\n            \"completed\": 0,\n            \"total\": 0\n        },\n        \"actions\": []\n    }\n}"
+						}
+					]
+				},
+				{
+					"name": "Add step 1 to Malware clean-up for workstations",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 201 Created\", function () {",
+									"    pm.response.to.have.status(201);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "{{playbooks_url}}/playbooks/{{rec_cleanup_id}}/actions",
+							"host": [
+								"{{playbooks_url}}"
+							],
+							"path": [
+								"playbooks",
+								"{{rec_cleanup_id}}",
+								"actions"
+							]
+						},
+						"description": "**Student:** Hayam Itani\n\nSteps count towards the score (a playbook with steps ready is preferred).\n\n**Expected:** `201 Created`",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{token_admin}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\"description\": \"Run a full anti-virus scan and remove what it finds\", \"step_number\": 1}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": [
+						{
+							"name": "Add step 1 to Malware clean-up for workstations",
+							"originalRequest": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\"description\": \"Run a full anti-virus scan and remove what it finds\", \"step_number\": 1}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{playbooks_url}}/playbooks/{{rec_cleanup_id}}/actions",
+									"host": [
+										"{{playbooks_url}}"
+									],
+									"path": [
+										"playbooks",
+										"{{rec_cleanup_id}}",
+										"actions"
+									]
+								}
+							},
+							"status": "CREATED",
+							"code": 201,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Server",
+									"value": "Werkzeug/3.1.9 Python/3.11.9"
+								},
+								{
+									"key": "Date",
+									"value": "Fri, 04 Dec 2026 09:51:53 GMT"
+								},
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								},
+								{
+									"key": "Content-Length",
+									"value": "752"
+								},
+								{
+									"key": "X-Student-Name",
+									"value": "Hayam Itani"
+								},
+								{
+									"key": "X-Service-Name",
+									"value": "Security Playbook and Response Automation Service"
+								},
+								{
+									"key": "X-Content-Type-Options",
+									"value": "nosniff"
+								},
+								{
+									"key": "X-Frame-Options",
+									"value": "DENY"
+								},
+								{
+									"key": "Cache-Control",
+									"value": "no-store"
+								},
+								{
+									"key": "Connection",
+									"value": "close"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"status\": \"success\",\n    \"message\": \"Response action added successfully\",\n    \"data\": {\n        \"action\": {\n            \"action_id\": 4,\n            \"playbook_id\": 2,\n            \"description\": \"Run a full anti-virus scan and remove what it finds\",\n            \"step_number\": 1,\n            \"status\": \"Pending\",\n            \"assigned_user_id\": null,\n            \"completed_at\": null\n        },\n        \"playbook\": {\n            \"playbook_id\": 2,\n            \"name\": \"Malware clean-up for workstations\",\n            \"description\": \"Clean low-risk malware such as adware from a workstation\",\n            \"incident_category\": \"Malware\",\n            \"severity\": \"Low\",\n            \"created_by\": 1,\n            \"created_at\": \"2026-12-04 09:51:53\",\n            \"action_count\": 1,\n            \"progress\": {\n                \"completed\": 0,\n                \"total\": 1\n            },\n            \"actions\": [\n                {\n                    \"action_id\": 4,\n                    \"playbook_id\": 2,\n                    \"description\": \"Run a full anti-virus scan and remove what it finds\",\n                    \"step_number\": 1,\n                    \"status\": \"Pending\",\n                    \"assigned_user_id\": null,\n                    \"completed_at\": null\n                }\n            ]\n        }\n    }\n}"
+						}
+					]
+				},
+				{
+					"name": "Add playbook General incident response",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 201 Created\", function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"if (pm.response.code === 201) {",
+									"    pm.environment.set(\"rec_general_id\", pm.response.json().data.playbook_id);",
+									"}"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "{{playbooks_url}}/playbooks",
+							"host": [
+								"{{playbooks_url}}"
+							],
+							"path": [
+								"playbooks"
+							]
+						},
+						"description": "**Student:** Hayam Itani\n\nPlaybook for Other incidents, severity High.\n\n**Expected:** `201 Created`",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{token_admin}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\"name\": \"General incident response\", \"description\": \"First steps for any security incident\", \"incident_category\": \"Other\", \"severity\": \"High\"}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": [
+						{
+							"name": "Add playbook General incident response",
+							"originalRequest": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\"name\": \"General incident response\", \"description\": \"First steps for any security incident\", \"incident_category\": \"Other\", \"severity\": \"High\"}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{playbooks_url}}/playbooks",
+									"host": [
+										"{{playbooks_url}}"
+									],
+									"path": [
+										"playbooks"
+									]
+								}
+							},
+							"status": "CREATED",
+							"code": 201,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Server",
+									"value": "Werkzeug/3.1.9 Python/3.11.9"
+								},
+								{
+									"key": "Date",
+									"value": "Fri, 04 Dec 2026 09:51:53 GMT"
+								},
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								},
+								{
+									"key": "Content-Length",
+									"value": "340"
+								},
+								{
+									"key": "X-Student-Name",
+									"value": "Hayam Itani"
+								},
+								{
+									"key": "X-Service-Name",
+									"value": "Security Playbook and Response Automation Service"
+								},
+								{
+									"key": "X-Content-Type-Options",
+									"value": "nosniff"
+								},
+								{
+									"key": "X-Frame-Options",
+									"value": "DENY"
+								},
+								{
+									"key": "Cache-Control",
+									"value": "no-store"
+								},
+								{
+									"key": "Connection",
+									"value": "close"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"status\": \"success\",\n    \"message\": \"Playbook created successfully\",\n    \"data\": {\n        \"playbook_id\": 3,\n        \"name\": \"General incident response\",\n        \"description\": \"First steps for any security incident\",\n        \"incident_category\": \"Other\",\n        \"severity\": \"High\",\n        \"created_by\": 1,\n        \"created_at\": \"2026-12-04 09:51:53\",\n        \"action_count\": 0,\n        \"progress\": {\n            \"completed\": 0,\n            \"total\": 0\n        },\n        \"actions\": []\n    }\n}"
+						}
+					]
+				},
+				{
+					"name": "Add step 1 to General incident response",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 201 Created\", function () {",
+									"    pm.response.to.have.status(201);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "{{playbooks_url}}/playbooks/{{rec_general_id}}/actions",
+							"host": [
+								"{{playbooks_url}}"
+							],
+							"path": [
+								"playbooks",
+								"{{rec_general_id}}",
+								"actions"
+							]
+						},
+						"description": "**Student:** Hayam Itani\n\nSteps count towards the score (a playbook with steps ready is preferred).\n\n**Expected:** `201 Created`",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{token_admin}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\"description\": \"Open a ticket and inform the security manager\", \"step_number\": 1}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": [
+						{
+							"name": "Add step 1 to General incident response",
+							"originalRequest": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\"description\": \"Open a ticket and inform the security manager\", \"step_number\": 1}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{playbooks_url}}/playbooks/{{rec_general_id}}/actions",
+									"host": [
+										"{{playbooks_url}}"
+									],
+									"path": [
+										"playbooks",
+										"{{rec_general_id}}",
+										"actions"
+									]
+								}
+							},
+							"status": "CREATED",
+							"code": 201,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Server",
+									"value": "Werkzeug/3.1.9 Python/3.11.9"
+								},
+								{
+									"key": "Date",
+									"value": "Fri, 04 Dec 2026 09:51:53 GMT"
+								},
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								},
+								{
+									"key": "Content-Length",
+									"value": "712"
+								},
+								{
+									"key": "X-Student-Name",
+									"value": "Hayam Itani"
+								},
+								{
+									"key": "X-Service-Name",
+									"value": "Security Playbook and Response Automation Service"
+								},
+								{
+									"key": "X-Content-Type-Options",
+									"value": "nosniff"
+								},
+								{
+									"key": "X-Frame-Options",
+									"value": "DENY"
+								},
+								{
+									"key": "Cache-Control",
+									"value": "no-store"
+								},
+								{
+									"key": "Connection",
+									"value": "close"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"status\": \"success\",\n    \"message\": \"Response action added successfully\",\n    \"data\": {\n        \"action\": {\n            \"action_id\": 5,\n            \"playbook_id\": 3,\n            \"description\": \"Open a ticket and inform the security manager\",\n            \"step_number\": 1,\n            \"status\": \"Pending\",\n            \"assigned_user_id\": null,\n            \"completed_at\": null\n        },\n        \"playbook\": {\n            \"playbook_id\": 3,\n            \"name\": \"General incident response\",\n            \"description\": \"First steps for any security incident\",\n            \"incident_category\": \"Other\",\n            \"severity\": \"High\",\n            \"created_by\": 1,\n            \"created_at\": \"2026-12-04 09:51:53\",\n            \"action_count\": 1,\n            \"progress\": {\n                \"completed\": 0,\n                \"total\": 1\n            },\n            \"actions\": [\n                {\n                    \"action_id\": 5,\n                    \"playbook_id\": 3,\n                    \"description\": \"Open a ticket and inform the security manager\",\n                    \"step_number\": 1,\n                    \"status\": \"Pending\",\n                    \"assigned_user_id\": null,\n                    \"completed_at\": null\n                }\n            ]\n        }\n    }\n}"
+						}
+					]
+				},
+				{
+					"name": "Add step 2 to General incident response",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 201 Created\", function () {",
+									"    pm.response.to.have.status(201);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "{{playbooks_url}}/playbooks/{{rec_general_id}}/actions",
+							"host": [
+								"{{playbooks_url}}"
+							],
+							"path": [
+								"playbooks",
+								"{{rec_general_id}}",
+								"actions"
+							]
+						},
+						"description": "**Student:** Hayam Itani\n\nSteps count towards the score (a playbook with steps ready is preferred).\n\n**Expected:** `201 Created`",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{token_admin}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\"description\": \"Collect the logs of the affected systems\", \"step_number\": 2}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": [
+						{
+							"name": "Add step 2 to General incident response",
+							"originalRequest": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\"description\": \"Collect the logs of the affected systems\", \"step_number\": 2}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{playbooks_url}}/playbooks/{{rec_general_id}}/actions",
+									"host": [
+										"{{playbooks_url}}"
+									],
+									"path": [
+										"playbooks",
+										"{{rec_general_id}}",
+										"actions"
+									]
+								}
+							},
+							"status": "CREATED",
+							"code": 201,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Server",
+									"value": "Werkzeug/3.1.9 Python/3.11.9"
+								},
+								{
+									"key": "Date",
+									"value": "Fri, 04 Dec 2026 09:51:53 GMT"
+								},
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								},
+								{
+									"key": "Content-Length",
+									"value": "875"
+								},
+								{
+									"key": "X-Student-Name",
+									"value": "Hayam Itani"
+								},
+								{
+									"key": "X-Service-Name",
+									"value": "Security Playbook and Response Automation Service"
+								},
+								{
+									"key": "X-Content-Type-Options",
+									"value": "nosniff"
+								},
+								{
+									"key": "X-Frame-Options",
+									"value": "DENY"
+								},
+								{
+									"key": "Cache-Control",
+									"value": "no-store"
+								},
+								{
+									"key": "Connection",
+									"value": "close"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"status\": \"success\",\n    \"message\": \"Response action added successfully\",\n    \"data\": {\n        \"action\": {\n            \"action_id\": 6,\n            \"playbook_id\": 3,\n            \"description\": \"Collect the logs of the affected systems\",\n            \"step_number\": 2,\n            \"status\": \"Pending\",\n            \"assigned_user_id\": null,\n            \"completed_at\": null\n        },\n        \"playbook\": {\n            \"playbook_id\": 3,\n            \"name\": \"General incident response\",\n            \"description\": \"First steps for any security incident\",\n            \"incident_category\": \"Other\",\n            \"severity\": \"High\",\n            \"created_by\": 1,\n            \"created_at\": \"2026-12-04 09:51:53\",\n            \"action_count\": 2,\n            \"progress\": {\n                \"completed\": 0,\n                \"total\": 2\n            },\n            \"actions\": [\n                {\n                    \"action_id\": 5,\n                    \"playbook_id\": 3,\n                    \"description\": \"Open a ticket and inform the security manager\",\n                    \"step_number\": 1,\n                    \"status\": \"Pending\",\n                    \"assigned_user_id\": null,\n                    \"completed_at\": null\n                },\n                {\n                    \"action_id\": 6,\n                    \"playbook_id\": 3,\n                    \"description\": \"Collect the logs of the affected systems\",\n                    \"step_number\": 2,\n                    \"status\": \"Pending\",\n                    \"assigned_user_id\": null,\n                    \"completed_at\": null\n                }\n            ]\n        }\n    }\n}"
+						}
+					]
+				},
+				{
+					"name": "Add playbook Phishing response",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 201 Created\", function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"if (pm.response.code === 201) {",
+									"    pm.environment.set(\"rec_phishing_id\", pm.response.json().data.playbook_id);",
+									"}"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "{{playbooks_url}}/playbooks",
+							"host": [
+								"{{playbooks_url}}"
+							],
+							"path": [
+								"playbooks"
+							]
+						},
+						"description": "**Student:** Hayam Itani\n\nPlaybook for Phishing incidents, severity High.\n\n**Expected:** `201 Created`",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{token_admin}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\"name\": \"Phishing response\", \"description\": \"Steps to contain a phishing campaign\", \"incident_category\": \"Phishing\", \"severity\": \"High\"}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": [
+						{
+							"name": "Add playbook Phishing response",
+							"originalRequest": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\"name\": \"Phishing response\", \"description\": \"Steps to contain a phishing campaign\", \"incident_category\": \"Phishing\", \"severity\": \"High\"}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{playbooks_url}}/playbooks",
+									"host": [
+										"{{playbooks_url}}"
+									],
+									"path": [
+										"playbooks"
+									]
+								}
+							},
+							"status": "CREATED",
+							"code": 201,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Server",
+									"value": "Werkzeug/3.1.9 Python/3.11.9"
+								},
+								{
+									"key": "Date",
+									"value": "Fri, 04 Dec 2026 09:51:53 GMT"
+								},
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								},
+								{
+									"key": "Content-Length",
+									"value": "334"
+								},
+								{
+									"key": "X-Student-Name",
+									"value": "Hayam Itani"
+								},
+								{
+									"key": "X-Service-Name",
+									"value": "Security Playbook and Response Automation Service"
+								},
+								{
+									"key": "X-Content-Type-Options",
+									"value": "nosniff"
+								},
+								{
+									"key": "X-Frame-Options",
+									"value": "DENY"
+								},
+								{
+									"key": "Cache-Control",
+									"value": "no-store"
+								},
+								{
+									"key": "Connection",
+									"value": "close"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"status\": \"success\",\n    \"message\": \"Playbook created successfully\",\n    \"data\": {\n        \"playbook_id\": 4,\n        \"name\": \"Phishing response\",\n        \"description\": \"Steps to contain a phishing campaign\",\n        \"incident_category\": \"Phishing\",\n        \"severity\": \"High\",\n        \"created_by\": 1,\n        \"created_at\": \"2026-12-04 09:51:53\",\n        \"action_count\": 0,\n        \"progress\": {\n            \"completed\": 0,\n            \"total\": 0\n        },\n        \"actions\": []\n    }\n}"
+						}
+					]
+				},
+				{
+					"name": "Add threat indicator 198.51.100.77",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 201 Created\", function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"if (pm.response.code === 201) {",
+									"    pm.environment.set(\"rec_threat_id\", pm.response.json().data.threat_id);",
+									"}"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "{{threats_url}}/threats",
+							"host": [
+								"{{threats_url}}"
+							],
+							"path": [
+								"threats"
+							]
+						},
+						"description": "**Student:** Hayam Itani\n\nStored indicator that the first incident names in its description.\n\n**Expected:** `201 Created`",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{token_admin}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\"threat_type\": \"IP Address\", \"threat_value\": \"198.51.100.77\", \"description\": \"Command-and-control address seen in firewall logs\", \"severity\": \"High\", \"source\": \"Internal SOC\"}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": [
+						{
+							"name": "Add threat indicator 198.51.100.77",
+							"originalRequest": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\"threat_type\": \"IP Address\", \"threat_value\": \"198.51.100.77\", \"description\": \"Command-and-control address seen in firewall logs\", \"severity\": \"High\", \"source\": \"Internal SOC\"}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{threats_url}}/threats",
+									"host": [
+										"{{threats_url}}"
+									],
+									"path": [
+										"threats"
+									]
+								}
+							},
+							"status": "CREATED",
+							"code": 201,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Server",
+									"value": "Werkzeug/3.1.9 Python/3.11.9"
+								},
+								{
+									"key": "Date",
+									"value": "Fri, 04 Dec 2026 09:51:54 GMT"
+								},
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								},
+								{
+									"key": "Content-Length",
+									"value": "293"
+								},
+								{
+									"key": "X-Student-Name",
+									"value": "Hayam Itani"
+								},
+								{
+									"key": "X-Service-Name",
+									"value": "Threat Intelligence Service"
+								},
+								{
+									"key": "X-Content-Type-Options",
+									"value": "nosniff"
+								},
+								{
+									"key": "X-Frame-Options",
+									"value": "DENY"
+								},
+								{
+									"key": "Cache-Control",
+									"value": "no-store"
+								},
+								{
+									"key": "Connection",
+									"value": "close"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"status\": \"success\",\n    \"message\": \"Threat indicator added successfully\",\n    \"data\": {\n        \"threat_id\": 1,\n        \"threat_type\": \"IP Address\",\n        \"threat_value\": \"198.51.100.77\",\n        \"description\": \"Command-and-control address seen in firewall logs\",\n        \"severity\": \"High\",\n        \"source\": \"Internal SOC\",\n        \"date_added\": \"2026-12-04 09:51:53\"\n    }\n}"
+						}
+					]
+				},
+				{
+					"name": "Add vulnerability CVE-2021-44228 on the customer database",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 201 Created\", function () {",
+									"    pm.response.to.have.status(201);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "{{vulnerabilities_url}}/vulnerabilities",
+							"host": [
+								"{{vulnerabilities_url}}"
+							],
+							"path": [
+								"vulnerabilities"
+							]
+						},
+						"description": "**Student:** Hayam Itani\n\nOpen Critical vulnerability on asset 3 (Customer database), through the Vulnerability service (port 5007).\n\n**Expected:** `201 Created`",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{token_admin}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\"title\": \"Remote code execution in a logging library\", \"description\": \"The logging library on the server allows remote code execution\", \"cve_id\": \"CVE-2021-44228\", \"cvss_score\": 10.0, \"severity\": \"Critical\", \"asset_id\": 3, \"discovery_source\": \"Vulnerability scan\"}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": [
+						{
+							"name": "Add vulnerability CVE-2021-44228 on the customer database",
+							"originalRequest": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\"title\": \"Remote code execution in a logging library\", \"description\": \"The logging library on the server allows remote code execution\", \"cve_id\": \"CVE-2021-44228\", \"cvss_score\": 10.0, \"severity\": \"Critical\", \"asset_id\": 3, \"discovery_source\": \"Vulnerability scan\"}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{vulnerabilities_url}}/vulnerabilities",
+									"host": [
+										"{{vulnerabilities_url}}"
+									],
+									"path": [
+										"vulnerabilities"
+									]
+								}
+							},
+							"status": "CREATED",
+							"code": 201,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Server",
+									"value": "Werkzeug/3.1.9 Python/3.11.9"
+								},
+								{
+									"key": "Date",
+									"value": "Fri, 04 Dec 2026 09:51:54 GMT"
+								},
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								},
+								{
+									"key": "Content-Length",
+									"value": "419"
+								},
+								{
+									"key": "X-Student-Name",
+									"value": "Hayam Itani"
+								},
+								{
+									"key": "X-Service-Name",
+									"value": "Vulnerability Management Service"
+								},
+								{
+									"key": "X-Content-Type-Options",
+									"value": "nosniff"
+								},
+								{
+									"key": "X-Frame-Options",
+									"value": "DENY"
+								},
+								{
+									"key": "Cache-Control",
+									"value": "no-store"
+								},
+								{
+									"key": "Connection",
+									"value": "close"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"status\": \"success\",\n    \"message\": \"Vulnerability created successfully\",\n    \"data\": {\n        \"vulnerability_id\": 1,\n        \"title\": \"Remote code execution in a logging library\",\n        \"description\": \"The logging library on the server allows remote code execution\",\n        \"cve_id\": \"CVE-2021-44228\",\n        \"cvss_score\": 10.0,\n        \"severity\": \"Critical\",\n        \"asset_id\": 3,\n        \"discovery_source\": \"Vulnerability scan\",\n        \"status\": \"Open\",\n        \"created_at\": \"2026-12-04 09:51:54\",\n        \"resolved_at\": null\n    }\n}"
+						}
+					]
+				},
+				{
+					"name": "Add vulnerability CVE-2016-2183 on the customer database",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 201 Created\", function () {",
+									"    pm.response.to.have.status(201);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "{{vulnerabilities_url}}/vulnerabilities",
+							"host": [
+								"{{vulnerabilities_url}}"
+							],
+							"path": [
+								"vulnerabilities"
+							]
+						},
+						"description": "**Student:** Hayam Itani\n\nOpen High vulnerability on asset 3 (Customer database), through the Vulnerability service (port 5007).\n\n**Expected:** `201 Created`",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{token_admin}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\"title\": \"Weak 64-bit block cipher in TLS\", \"description\": \"The server still accepts 64-bit block ciphers (SWEET32)\", \"cve_id\": \"CVE-2016-2183\", \"cvss_score\": 7.5, \"severity\": \"High\", \"asset_id\": 3, \"discovery_source\": \"Vulnerability scan\"}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": [
+						{
+							"name": "Add vulnerability CVE-2016-2183 on the customer database",
+							"originalRequest": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\"title\": \"Weak 64-bit block cipher in TLS\", \"description\": \"The server still accepts 64-bit block ciphers (SWEET32)\", \"cve_id\": \"CVE-2016-2183\", \"cvss_score\": 7.5, \"severity\": \"High\", \"asset_id\": 3, \"discovery_source\": \"Vulnerability scan\"}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{vulnerabilities_url}}/vulnerabilities",
+									"host": [
+										"{{vulnerabilities_url}}"
+									],
+									"path": [
+										"vulnerabilities"
+									]
+								}
+							},
+							"status": "CREATED",
+							"code": 201,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Server",
+									"value": "Werkzeug/3.1.9 Python/3.11.9"
+								},
+								{
+									"key": "Date",
+									"value": "Fri, 04 Dec 2026 09:51:54 GMT"
+								},
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								},
+								{
+									"key": "Content-Length",
+									"value": "395"
+								},
+								{
+									"key": "X-Student-Name",
+									"value": "Hayam Itani"
+								},
+								{
+									"key": "X-Service-Name",
+									"value": "Vulnerability Management Service"
+								},
+								{
+									"key": "X-Content-Type-Options",
+									"value": "nosniff"
+								},
+								{
+									"key": "X-Frame-Options",
+									"value": "DENY"
+								},
+								{
+									"key": "Cache-Control",
+									"value": "no-store"
+								},
+								{
+									"key": "Connection",
+									"value": "close"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"status\": \"success\",\n    \"message\": \"Vulnerability created successfully\",\n    \"data\": {\n        \"vulnerability_id\": 2,\n        \"title\": \"Weak 64-bit block cipher in TLS\",\n        \"description\": \"The server still accepts 64-bit block ciphers (SWEET32)\",\n        \"cve_id\": \"CVE-2016-2183\",\n        \"cvss_score\": 7.5,\n        \"severity\": \"High\",\n        \"asset_id\": 3,\n        \"discovery_source\": \"Vulnerability scan\",\n        \"status\": \"Open\",\n        \"created_at\": \"2026-12-04 09:51:54\",\n        \"resolved_at\": null\n    }\n}"
+						}
+					]
+				},
+				{
+					"name": "Report incident - Customer database contacting a known bad address",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 201 Created\", function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"if (pm.response.code === 201) {",
+									"    pm.environment.set(\"rec_incident_high_id\", pm.response.json().data.incident_id);",
+									"}"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "{{incidents_url}}/incidents",
+							"host": [
+								"{{incidents_url}}"
+							],
+							"path": [
+								"incidents"
+							]
+						},
+						"description": "**Student:** Hayam Itani\n\nReported by an employee: Malware, High, on asset 3 (Customer database, Critical).\n\n**Expected:** `201 Created`",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{token_employee}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\"title\": \"Customer database contacting a known bad address\", \"description\": \"The customer database server keeps opening connections to 198.51.100.77 every few minutes.\", \"category\": \"Malware\", \"severity\": \"High\", \"asset_id\": 3}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": [
+						{
+							"name": "Report incident - Customer database contacting a known bad address",
+							"originalRequest": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\"title\": \"Customer database contacting a known bad address\", \"description\": \"The customer database server keeps opening connections to 198.51.100.77 every few minutes.\", \"category\": \"Malware\", \"severity\": \"High\", \"asset_id\": 3}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{incidents_url}}/incidents",
+									"host": [
+										"{{incidents_url}}"
+									],
+									"path": [
+										"incidents"
+									]
+								}
+							},
+							"status": "CREATED",
+							"code": 201,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Server",
+									"value": "Werkzeug/3.1.9 Python/3.11.9"
+								},
+								{
+									"key": "Date",
+									"value": "Fri, 04 Dec 2026 09:51:54 GMT"
+								},
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								},
+								{
+									"key": "Content-Length",
+									"value": "474"
+								},
+								{
+									"key": "X-Student-Name",
+									"value": "Hayam Itani"
+								},
+								{
+									"key": "X-Service-Name",
+									"value": "Incident Management Service"
+								},
+								{
+									"key": "X-Content-Type-Options",
+									"value": "nosniff"
+								},
+								{
+									"key": "X-Frame-Options",
+									"value": "DENY"
+								},
+								{
+									"key": "Cache-Control",
+									"value": "no-store"
+								},
+								{
+									"key": "Connection",
+									"value": "close"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"status\": \"success\",\n    \"message\": \"Incident created successfully\",\n    \"data\": {\n        \"incident_id\": 1,\n        \"title\": \"Customer database contacting a known bad address\",\n        \"description\": \"The customer database server keeps opening connections to 198.51.100.77 every few minutes.\",\n        \"category\": \"Malware\",\n        \"severity\": \"High\",\n        \"reporter_id\": 3,\n        \"asset_id\": 3,\n        \"assigned_analyst_id\": null,\n        \"status\": \"Open\",\n        \"next_allowed_status\": \"Under Investigation\",\n        \"created_at\": \"2026-12-04 09:51:54\",\n        \"resolved_at\": null,\n        \"notes\": []\n    }\n}"
+						}
+					]
+				},
+				{
+					"name": "Assign the customer database incident to the analyst",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 200 OK\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "PUT",
+						"header": [],
+						"url": {
+							"raw": "{{incidents_url}}/incidents/{{rec_incident_high_id}}/assign",
+							"host": [
+								"{{incidents_url}}"
+							],
+							"path": [
+								"incidents",
+								"{{rec_incident_high_id}}",
+								"assign"
+							]
+						},
+						"description": "**Student:** Hayam Itani\n\nAnalysts only get recommendations for incidents assigned to them.\n\n**Expected:** `200 OK`",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{token_admin}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"analyst_id\": {{analyst_id}}\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": [
+						{
+							"name": "Assign the customer database incident to the analyst",
+							"originalRequest": {
+								"method": "PUT",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"analyst_id\": {{analyst_id}}\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{incidents_url}}/incidents/{{rec_incident_high_id}}/assign",
+									"host": [
+										"{{incidents_url}}"
+									],
+									"path": [
+										"incidents",
+										"{{rec_incident_high_id}}",
+										"assign"
+									]
+								}
+							},
+							"status": "OK",
+							"code": 200,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Server",
+									"value": "Werkzeug/3.1.9 Python/3.11.9"
+								},
+								{
+									"key": "Date",
+									"value": "Fri, 04 Dec 2026 09:51:54 GMT"
+								},
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								},
+								{
+									"key": "Content-Length",
+									"value": "472"
+								},
+								{
+									"key": "X-Student-Name",
+									"value": "Hayam Itani"
+								},
+								{
+									"key": "X-Service-Name",
+									"value": "Incident Management Service"
+								},
+								{
+									"key": "X-Content-Type-Options",
+									"value": "nosniff"
+								},
+								{
+									"key": "X-Frame-Options",
+									"value": "DENY"
+								},
+								{
+									"key": "Cache-Control",
+									"value": "no-store"
+								},
+								{
+									"key": "Connection",
+									"value": "close"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"status\": \"success\",\n    \"message\": \"Incident assigned successfully\",\n    \"data\": {\n        \"incident_id\": 1,\n        \"title\": \"Customer database contacting a known bad address\",\n        \"description\": \"The customer database server keeps opening connections to 198.51.100.77 every few minutes.\",\n        \"category\": \"Malware\",\n        \"severity\": \"High\",\n        \"reporter_id\": 3,\n        \"asset_id\": 3,\n        \"assigned_analyst_id\": 2,\n        \"status\": \"Open\",\n        \"next_allowed_status\": \"Under Investigation\",\n        \"created_at\": \"2026-12-04 09:51:54\",\n        \"resolved_at\": null,\n        \"notes\": []\n    }\n}"
+						}
+					]
+				},
+				{
+					"name": "Report incident - Adware pop-ups on a finance laptop",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 201 Created\", function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"if (pm.response.code === 201) {",
+									"    pm.environment.set(\"rec_incident_low_id\", pm.response.json().data.incident_id);",
+									"}"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "{{incidents_url}}/incidents",
+							"host": [
+								"{{incidents_url}}"
+							],
+							"path": [
+								"incidents"
+							]
+						},
+						"description": "**Student:** Hayam Itani\n\nReported by an employee: Malware, Low, on asset 1 (Finance laptop, Medium).\n\n**Expected:** `201 Created`",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{token_employee}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\"title\": \"Adware pop-ups on a finance laptop\", \"description\": \"A finance laptop shows adware pop-ups after a browser extension was installed.\", \"category\": \"Malware\", \"severity\": \"Low\", \"asset_id\": 1}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": [
+						{
+							"name": "Report incident - Adware pop-ups on a finance laptop",
+							"originalRequest": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\"title\": \"Adware pop-ups on a finance laptop\", \"description\": \"A finance laptop shows adware pop-ups after a browser extension was installed.\", \"category\": \"Malware\", \"severity\": \"Low\", \"asset_id\": 1}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{incidents_url}}/incidents",
+									"host": [
+										"{{incidents_url}}"
+									],
+									"path": [
+										"incidents"
+									]
+								}
+							},
+							"status": "CREATED",
+							"code": 201,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Server",
+									"value": "Werkzeug/3.1.9 Python/3.11.9"
+								},
+								{
+									"key": "Date",
+									"value": "Fri, 04 Dec 2026 09:51:54 GMT"
+								},
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								},
+								{
+									"key": "Content-Length",
+									"value": "447"
+								},
+								{
+									"key": "X-Student-Name",
+									"value": "Hayam Itani"
+								},
+								{
+									"key": "X-Service-Name",
+									"value": "Incident Management Service"
+								},
+								{
+									"key": "X-Content-Type-Options",
+									"value": "nosniff"
+								},
+								{
+									"key": "X-Frame-Options",
+									"value": "DENY"
+								},
+								{
+									"key": "Cache-Control",
+									"value": "no-store"
+								},
+								{
+									"key": "Connection",
+									"value": "close"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"status\": \"success\",\n    \"message\": \"Incident created successfully\",\n    \"data\": {\n        \"incident_id\": 2,\n        \"title\": \"Adware pop-ups on a finance laptop\",\n        \"description\": \"A finance laptop shows adware pop-ups after a browser extension was installed.\",\n        \"category\": \"Malware\",\n        \"severity\": \"Low\",\n        \"reporter_id\": 3,\n        \"asset_id\": 1,\n        \"assigned_analyst_id\": null,\n        \"status\": \"Open\",\n        \"next_allowed_status\": \"Under Investigation\",\n        \"created_at\": \"2026-12-04 09:51:54\",\n        \"resolved_at\": null,\n        \"notes\": []\n    }\n}"
+						}
+					]
+				},
+				{
+					"name": "Report incident - Customer list sent to a personal email",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 201 Created\", function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"if (pm.response.code === 201) {",
+									"    pm.environment.set(\"rec_incident_leak_id\", pm.response.json().data.incident_id);",
+									"}"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "{{incidents_url}}/incidents",
+							"host": [
+								"{{incidents_url}}"
+							],
+							"path": [
+								"incidents"
+							]
+						},
+						"description": "**Student:** Hayam Itani\n\nReported by an employee: Data Leakage, Low, on asset 2 (Mail server, High).\n\n**Expected:** `201 Created`",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{token_employee}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\"title\": \"Customer list sent to a personal email\", \"description\": \"An employee sent a customer list from the mail server to a personal address.\", \"category\": \"Data Leakage\", \"severity\": \"Low\", \"asset_id\": 2}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": [
+						{
+							"name": "Report incident - Customer list sent to a personal email",
+							"originalRequest": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\"title\": \"Customer list sent to a personal email\", \"description\": \"An employee sent a customer list from the mail server to a personal address.\", \"category\": \"Data Leakage\", \"severity\": \"Low\", \"asset_id\": 2}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{incidents_url}}/incidents",
+									"host": [
+										"{{incidents_url}}"
+									],
+									"path": [
+										"incidents"
+									]
+								}
+							},
+							"status": "CREATED",
+							"code": 201,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Server",
+									"value": "Werkzeug/3.1.9 Python/3.11.9"
+								},
+								{
+									"key": "Date",
+									"value": "Fri, 04 Dec 2026 09:51:54 GMT"
+								},
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								},
+								{
+									"key": "Content-Length",
+									"value": "454"
+								},
+								{
+									"key": "X-Student-Name",
+									"value": "Hayam Itani"
+								},
+								{
+									"key": "X-Service-Name",
+									"value": "Incident Management Service"
+								},
+								{
+									"key": "X-Content-Type-Options",
+									"value": "nosniff"
+								},
+								{
+									"key": "X-Frame-Options",
+									"value": "DENY"
+								},
+								{
+									"key": "Cache-Control",
+									"value": "no-store"
+								},
+								{
+									"key": "Connection",
+									"value": "close"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"status\": \"success\",\n    \"message\": \"Incident created successfully\",\n    \"data\": {\n        \"incident_id\": 3,\n        \"title\": \"Customer list sent to a personal email\",\n        \"description\": \"An employee sent a customer list from the mail server to a personal address.\",\n        \"category\": \"Data Leakage\",\n        \"severity\": \"Low\",\n        \"reporter_id\": 3,\n        \"asset_id\": 2,\n        \"assigned_analyst_id\": null,\n        \"status\": \"Open\",\n        \"next_allowed_status\": \"Under Investigation\",\n        \"created_at\": \"2026-12-04 09:51:54\",\n        \"resolved_at\": null,\n        \"notes\": []\n    }\n}"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "2.1 Recommendation - recommend",
+			"description": "**Student:** Hayam Itani\n\nAsks which playbooks fit each incident and how urgently to respond. Every point is explained in `reasons`. The numbers come from `playbook_service/recommendation_rules.json`.",
+			"item": [
+				{
+					"name": "Recommend for a high-risk incident (admin)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 200 OK\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test(\"P1 and Malware containment first\", function () {",
+									"    const body = pm.response.json();",
+									"    pm.expect(body.data.remediation_priority.level === \"P1\" && body.data.recommended_playbooks.length === 3 && body.data.recommended_playbooks[0].name === \"Malware containment\").to.be.true;",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{playbooks_url}}/playbooks/recommendations?incident_id={{rec_incident_high_id}}",
+							"host": [
+								"{{playbooks_url}}"
+							],
+							"path": [
+								"playbooks",
+								"recommendations"
+							],
+							"query": [
+								{
+									"key": "incident_id",
+									"value": "{{rec_incident_high_id}}"
+								}
+							]
+						},
+						"description": "**Student:** Hayam Itani\n\nMalware / High on the Critical customer database, with 2 open vulnerabilities and a known High indicator in the description: priority P1, best 3 of the 4 playbooks.\n\n**Expected:** `200 OK`",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{token_admin}}",
+									"type": "string"
+								}
+							]
+						}
+					},
+					"response": [
+						{
+							"name": "Recommend for a high-risk incident (admin)",
+							"originalRequest": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{playbooks_url}}/playbooks/recommendations?incident_id={{rec_incident_high_id}}",
+									"host": [
+										"{{playbooks_url}}"
+									],
+									"path": [
+										"playbooks",
+										"recommendations"
+									],
+									"query": [
+										{
+											"key": "incident_id",
+											"value": "{{rec_incident_high_id}}"
+										}
+									]
+								}
+							},
+							"status": "OK",
+							"code": 200,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Server",
+									"value": "Werkzeug/3.1.9 Python/3.11.9"
+								},
+								{
+									"key": "Date",
+									"value": "Fri, 04 Dec 2026 09:51:54 GMT"
+								},
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								},
+								{
+									"key": "Content-Length",
+									"value": "1662"
+								},
+								{
+									"key": "X-Student-Name",
+									"value": "Hayam Itani"
+								},
+								{
+									"key": "X-Service-Name",
+									"value": "Security Playbook and Response Automation Service"
+								},
+								{
+									"key": "X-Content-Type-Options",
+									"value": "nosniff"
+								},
+								{
+									"key": "X-Frame-Options",
+									"value": "DENY"
+								},
+								{
+									"key": "Cache-Control",
+									"value": "no-store"
+								},
+								{
+									"key": "Connection",
+									"value": "close"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"status\": \"success\",\n    \"message\": \"3 playbook(s) recommended for incident #1\",\n    \"data\": {\n        \"incident\": {\n            \"incident_id\": 1,\n            \"title\": \"Customer database contacting a known bad address\",\n            \"category\": \"Malware\",\n            \"severity\": \"High\",\n            \"status\": \"Open\",\n            \"asset_id\": 3,\n            \"assigned_analyst_id\": 2\n        },\n        \"remediation_priority\": {\n            \"level\": \"P1\",\n            \"label\": \"Immediate\",\n            \"score\": 11,\n            \"reasons\": [\n                \"Incident severity is High (+3)\",\n                \"Affected asset 'Customer database' has Critical criticality (+3)\",\n                \"2 open vulnerabilities on the asset (1 Critical, 1 High) (+3)\",\n                \"Known threat indicator named in the incident: 198.51.100.77 (High) (+2)\"\n            ]\n        },\n        \"recommended_playbooks\": [\n            {\n                \"playbook_id\": 1,\n                \"name\": \"Malware containment\",\n                \"incident_category\": \"Malware\",\n                \"severity\": \"Critical\",\n                \"steps\": 3,\n                \"score\": 65,\n                \"reasons\": [\n                    \"Written for Malware incidents (+50)\",\n                    \"Severity one level apart: Critical playbook for a High incident (+10)\",\n                    \"Has 3 response step(s) ready (+5)\"\n                ]\n            },\n            {\n                \"playbook_id\": 2,\n                \"name\": \"Malware clean-up for workstations\",\n                \"incident_category\": \"Malware\",\n                \"severity\": \"Low\",\n                \"steps\": 1,\n                \"score\": 55,\n                \"reasons\": [\n                    \"Written for Malware incidents (+50)\",\n                    \"Severity too far apart: Low playbook for a High incident (+0)\",\n                    \"Has 1 response step(s) ready (+5)\"\n                ]\n            },\n            {\n                \"playbook_id\": 3,\n                \"name\": \"General incident response\",\n                \"incident_category\": \"Other\",\n                \"severity\": \"High\",\n                \"steps\": 2,\n                \"score\": 45,\n                \"reasons\": [\n                    \"General playbook for any incident (+15)\",\n                    \"Same severity: High (+25)\",\n                    \"Has 2 response step(s) ready (+5)\"\n                ]\n            }\n        ],\n        \"context\": {\n            \"asset\": {\n                \"asset_id\": 3,\n                \"asset_name\": \"Customer database\",\n                \"criticality_level\": \"Critical\"\n            },\n            \"open_vulnerabilities\": {\n                \"Critical\": 1,\n                \"High\": 1\n            },\n            \"matched_threats\": [\n                {\n                    \"threat_id\": 1,\n                    \"threat_type\": \"IP Address\",\n                    \"threat_value\": \"198.51.100.77\",\n                    \"severity\": \"High\"\n                }\n            ]\n        }\n    }\n}"
+						}
+					]
+				},
+				{
+					"name": "Recommend - the assigned analyst",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 200 OK\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test(\"Same result\", function () {",
+									"    const body = pm.response.json();",
+									"    pm.expect(body.data.remediation_priority.level === \"P1\").to.be.true;",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{playbooks_url}}/playbooks/recommendations?incident_id={{rec_incident_high_id}}",
+							"host": [
+								"{{playbooks_url}}"
+							],
+							"path": [
+								"playbooks",
+								"recommendations"
+							],
+							"query": [
+								{
+									"key": "incident_id",
+									"value": "{{rec_incident_high_id}}"
+								}
+							]
+						},
+						"description": "**Student:** Hayam Itani\n\nThe analyst the incident is assigned to gets the same recommendation.\n\n**Expected:** `200 OK`",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{token_analyst}}",
+									"type": "string"
+								}
+							]
+						}
+					},
+					"response": [
+						{
+							"name": "Recommend - the assigned analyst",
+							"originalRequest": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{playbooks_url}}/playbooks/recommendations?incident_id={{rec_incident_high_id}}",
+									"host": [
+										"{{playbooks_url}}"
+									],
+									"path": [
+										"playbooks",
+										"recommendations"
+									],
+									"query": [
+										{
+											"key": "incident_id",
+											"value": "{{rec_incident_high_id}}"
+										}
+									]
+								}
+							},
+							"status": "OK",
+							"code": 200,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Server",
+									"value": "Werkzeug/3.1.9 Python/3.11.9"
+								},
+								{
+									"key": "Date",
+									"value": "Fri, 04 Dec 2026 09:51:55 GMT"
+								},
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								},
+								{
+									"key": "Content-Length",
+									"value": "1662"
+								},
+								{
+									"key": "X-Student-Name",
+									"value": "Hayam Itani"
+								},
+								{
+									"key": "X-Service-Name",
+									"value": "Security Playbook and Response Automation Service"
+								},
+								{
+									"key": "X-Content-Type-Options",
+									"value": "nosniff"
+								},
+								{
+									"key": "X-Frame-Options",
+									"value": "DENY"
+								},
+								{
+									"key": "Cache-Control",
+									"value": "no-store"
+								},
+								{
+									"key": "Connection",
+									"value": "close"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"status\": \"success\",\n    \"message\": \"3 playbook(s) recommended for incident #1\",\n    \"data\": {\n        \"incident\": {\n            \"incident_id\": 1,\n            \"title\": \"Customer database contacting a known bad address\",\n            \"category\": \"Malware\",\n            \"severity\": \"High\",\n            \"status\": \"Open\",\n            \"asset_id\": 3,\n            \"assigned_analyst_id\": 2\n        },\n        \"remediation_priority\": {\n            \"level\": \"P1\",\n            \"label\": \"Immediate\",\n            \"score\": 11,\n            \"reasons\": [\n                \"Incident severity is High (+3)\",\n                \"Affected asset 'Customer database' has Critical criticality (+3)\",\n                \"2 open vulnerabilities on the asset (1 Critical, 1 High) (+3)\",\n                \"Known threat indicator named in the incident: 198.51.100.77 (High) (+2)\"\n            ]\n        },\n        \"recommended_playbooks\": [\n            {\n                \"playbook_id\": 1,\n                \"name\": \"Malware containment\",\n                \"incident_category\": \"Malware\",\n                \"severity\": \"Critical\",\n                \"steps\": 3,\n                \"score\": 65,\n                \"reasons\": [\n                    \"Written for Malware incidents (+50)\",\n                    \"Severity one level apart: Critical playbook for a High incident (+10)\",\n                    \"Has 3 response step(s) ready (+5)\"\n                ]\n            },\n            {\n                \"playbook_id\": 2,\n                \"name\": \"Malware clean-up for workstations\",\n                \"incident_category\": \"Malware\",\n                \"severity\": \"Low\",\n                \"steps\": 1,\n                \"score\": 55,\n                \"reasons\": [\n                    \"Written for Malware incidents (+50)\",\n                    \"Severity too far apart: Low playbook for a High incident (+0)\",\n                    \"Has 1 response step(s) ready (+5)\"\n                ]\n            },\n            {\n                \"playbook_id\": 3,\n                \"name\": \"General incident response\",\n                \"incident_category\": \"Other\",\n                \"severity\": \"High\",\n                \"steps\": 2,\n                \"score\": 45,\n                \"reasons\": [\n                    \"General playbook for any incident (+15)\",\n                    \"Same severity: High (+25)\",\n                    \"Has 2 response step(s) ready (+5)\"\n                ]\n            }\n        ],\n        \"context\": {\n            \"asset\": {\n                \"asset_id\": 3,\n                \"asset_name\": \"Customer database\",\n                \"criticality_level\": \"Critical\"\n            },\n            \"open_vulnerabilities\": {\n                \"Critical\": 1,\n                \"High\": 1\n            },\n            \"matched_threats\": [\n                {\n                    \"threat_id\": 1,\n                    \"threat_type\": \"IP Address\",\n                    \"threat_value\": \"198.51.100.77\",\n                    \"severity\": \"High\"\n                }\n            ]\n        }\n    }\n}"
+						}
+					]
+				},
+				{
+					"name": "Recommend for a low-risk incident",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 200 OK\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test(\"P4 and clean-up first\", function () {",
+									"    const body = pm.response.json();",
+									"    pm.expect(body.data.remediation_priority.level === \"P4\" && body.data.recommended_playbooks[0].name === \"Malware clean-up for workstations\").to.be.true;",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{playbooks_url}}/playbooks/recommendations?incident_id={{rec_incident_low_id}}",
+							"host": [
+								"{{playbooks_url}}"
+							],
+							"path": [
+								"playbooks",
+								"recommendations"
+							],
+							"query": [
+								{
+									"key": "incident_id",
+									"value": "{{rec_incident_low_id}}"
+								}
+							]
+						},
+						"description": "**Student:** Hayam Itani\n\nMalware / Low on a Medium laptop: priority P4; the workstation clean-up playbook fits best and the general High playbook is too far from Low to be suggested.\n\n**Expected:** `200 OK`",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{token_admin}}",
+									"type": "string"
+								}
+							]
+						}
+					},
+					"response": [
+						{
+							"name": "Recommend for a low-risk incident",
+							"originalRequest": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{playbooks_url}}/playbooks/recommendations?incident_id={{rec_incident_low_id}}",
+									"host": [
+										"{{playbooks_url}}"
+									],
+									"path": [
+										"playbooks",
+										"recommendations"
+									],
+									"query": [
+										{
+											"key": "incident_id",
+											"value": "{{rec_incident_low_id}}"
+										}
+									]
+								}
+							},
+							"status": "OK",
+							"code": 200,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Server",
+									"value": "Werkzeug/3.1.9 Python/3.11.9"
+								},
+								{
+									"key": "Date",
+									"value": "Fri, 04 Dec 2026 09:51:55 GMT"
+								},
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								},
+								{
+									"key": "Content-Length",
+									"value": "1109"
+								},
+								{
+									"key": "X-Student-Name",
+									"value": "Hayam Itani"
+								},
+								{
+									"key": "X-Service-Name",
+									"value": "Security Playbook and Response Automation Service"
+								},
+								{
+									"key": "X-Content-Type-Options",
+									"value": "nosniff"
+								},
+								{
+									"key": "X-Frame-Options",
+									"value": "DENY"
+								},
+								{
+									"key": "Cache-Control",
+									"value": "no-store"
+								},
+								{
+									"key": "Connection",
+									"value": "close"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"status\": \"success\",\n    \"message\": \"2 playbook(s) recommended for incident #2\",\n    \"data\": {\n        \"incident\": {\n            \"incident_id\": 2,\n            \"title\": \"Adware pop-ups on a finance laptop\",\n            \"category\": \"Malware\",\n            \"severity\": \"Low\",\n            \"status\": \"Open\",\n            \"asset_id\": 1,\n            \"assigned_analyst_id\": null\n        },\n        \"remediation_priority\": {\n            \"level\": \"P4\",\n            \"label\": \"Low\",\n            \"score\": 2,\n            \"reasons\": [\n                \"Incident severity is Low (+1)\",\n                \"Affected asset 'Finance laptop 07' has Medium criticality (+1)\"\n            ]\n        },\n        \"recommended_playbooks\": [\n            {\n                \"playbook_id\": 2,\n                \"name\": \"Malware clean-up for workstations\",\n                \"incident_category\": \"Malware\",\n                \"severity\": \"Low\",\n                \"steps\": 1,\n                \"score\": 80,\n                \"reasons\": [\n                    \"Written for Malware incidents (+50)\",\n                    \"Same severity: Low (+25)\",\n                    \"Has 1 response step(s) ready (+5)\"\n                ]\n            },\n            {\n                \"playbook_id\": 1,\n                \"name\": \"Malware containment\",\n                \"incident_category\": \"Malware\",\n                \"severity\": \"Critical\",\n                \"steps\": 3,\n                \"score\": 55,\n                \"reasons\": [\n                    \"Written for Malware incidents (+50)\",\n                    \"Severity too far apart: Critical playbook for a Low incident (+0)\",\n                    \"Has 3 response step(s) ready (+5)\"\n                ]\n            }\n        ],\n        \"context\": {\n            \"asset\": {\n                \"asset_id\": 1,\n                \"asset_name\": \"Finance laptop 07\",\n                \"criticality_level\": \"Medium\"\n            },\n            \"open_vulnerabilities\": {},\n            \"matched_threats\": []\n        }\n    }\n}"
+						}
+					]
+				},
+				{
+					"name": "Recommend - no playbook matches",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 200 OK\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test(\"Empty list, P3\", function () {",
+									"    const body = pm.response.json();",
+									"    pm.expect(body.data.recommended_playbooks.length === 0 && body.data.remediation_priority.level === \"P3\").to.be.true;",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{playbooks_url}}/playbooks/recommendations?incident_id={{rec_incident_leak_id}}",
+							"host": [
+								"{{playbooks_url}}"
+							],
+							"path": [
+								"playbooks",
+								"recommendations"
+							],
+							"query": [
+								{
+									"key": "incident_id",
+									"value": "{{rec_incident_leak_id}}"
+								}
+							]
+						},
+						"description": "**Student:** Hayam Itani\n\nNo Data Leakage playbook and the general one scores under the minimum: empty list, but the remediation priority is still given (P3).\n\n**Expected:** `200 OK`",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{token_admin}}",
+									"type": "string"
+								}
+							]
+						}
+					},
+					"response": [
+						{
+							"name": "Recommend - no playbook matches",
+							"originalRequest": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{playbooks_url}}/playbooks/recommendations?incident_id={{rec_incident_leak_id}}",
+									"host": [
+										"{{playbooks_url}}"
+									],
+									"path": [
+										"playbooks",
+										"recommendations"
+									],
+									"query": [
+										{
+											"key": "incident_id",
+											"value": "{{rec_incident_leak_id}}"
+										}
+									]
+								}
+							},
+							"status": "OK",
+							"code": 200,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Server",
+									"value": "Werkzeug/3.1.9 Python/3.11.9"
+								},
+								{
+									"key": "Date",
+									"value": "Fri, 04 Dec 2026 09:51:55 GMT"
+								},
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								},
+								{
+									"key": "Content-Length",
+									"value": "627"
+								},
+								{
+									"key": "X-Student-Name",
+									"value": "Hayam Itani"
+								},
+								{
+									"key": "X-Service-Name",
+									"value": "Security Playbook and Response Automation Service"
+								},
+								{
+									"key": "X-Content-Type-Options",
+									"value": "nosniff"
+								},
+								{
+									"key": "X-Frame-Options",
+									"value": "DENY"
+								},
+								{
+									"key": "Cache-Control",
+									"value": "no-store"
+								},
+								{
+									"key": "Connection",
+									"value": "close"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"status\": \"success\",\n    \"message\": \"No playbook matches incident #3 (Data Leakage, Low); remediation priority only\",\n    \"data\": {\n        \"incident\": {\n            \"incident_id\": 3,\n            \"title\": \"Customer list sent to a personal email\",\n            \"category\": \"Data Leakage\",\n            \"severity\": \"Low\",\n            \"status\": \"Open\",\n            \"asset_id\": 2,\n            \"assigned_analyst_id\": null\n        },\n        \"remediation_priority\": {\n            \"level\": \"P3\",\n            \"label\": \"Medium\",\n            \"score\": 3,\n            \"reasons\": [\n                \"Incident severity is Low (+1)\",\n                \"Affected asset 'Mail server' has High criticality (+2)\"\n            ]\n        },\n        \"recommended_playbooks\": [],\n        \"context\": {\n            \"asset\": {\n                \"asset_id\": 2,\n                \"asset_name\": \"Mail server\",\n                \"criticality_level\": \"High\"\n            },\n            \"open_vulnerabilities\": {},\n            \"matched_threats\": []\n        }\n    }\n}"
+						}
+					]
+				},
+				{
+					"name": "Recommend - incident not assigned to the analyst (403)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 403 Forbidden\", function () {",
+									"    pm.response.to.have.status(403);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{playbooks_url}}/playbooks/recommendations?incident_id={{rec_incident_low_id}}",
+							"host": [
+								"{{playbooks_url}}"
+							],
+							"path": [
+								"playbooks",
+								"recommendations"
+							],
+							"query": [
+								{
+									"key": "incident_id",
+									"value": "{{rec_incident_low_id}}"
+								}
+							]
+						},
+						"description": "**Student:** Hayam Itani\n\nThe laptop incident is not assigned to this analyst.\n\n**Expected:** `403 Forbidden`",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{token_analyst}}",
+									"type": "string"
+								}
+							]
+						}
+					},
+					"response": [
+						{
+							"name": "Recommend - incident not assigned to the analyst (403)",
+							"originalRequest": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{playbooks_url}}/playbooks/recommendations?incident_id={{rec_incident_low_id}}",
+									"host": [
+										"{{playbooks_url}}"
+									],
+									"path": [
+										"playbooks",
+										"recommendations"
+									],
+									"query": [
+										{
+											"key": "incident_id",
+											"value": "{{rec_incident_low_id}}"
+										}
+									]
+								}
+							},
+							"status": "FORBIDDEN",
+							"code": 403,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Server",
+									"value": "Werkzeug/3.1.9 Python/3.11.9"
+								},
+								{
+									"key": "Date",
+									"value": "Fri, 04 Dec 2026 09:51:55 GMT"
+								},
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								},
+								{
+									"key": "Content-Length",
+									"value": "87"
+								},
+								{
+									"key": "X-Student-Name",
+									"value": "Hayam Itani"
+								},
+								{
+									"key": "X-Service-Name",
+									"value": "Security Playbook and Response Automation Service"
+								},
+								{
+									"key": "X-Content-Type-Options",
+									"value": "nosniff"
+								},
+								{
+									"key": "X-Frame-Options",
+									"value": "DENY"
+								},
+								{
+									"key": "Cache-Control",
+									"value": "no-store"
+								},
+								{
+									"key": "Connection",
+									"value": "close"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"status\": \"error\",\n    \"message\": \"User does not have permission to perform this operation\"\n}"
+						}
+					]
+				},
+				{
+					"name": "Recommend - employee is not allowed (403)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 403 Forbidden\", function () {",
+									"    pm.response.to.have.status(403);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{playbooks_url}}/playbooks/recommendations?incident_id={{rec_incident_high_id}}",
+							"host": [
+								"{{playbooks_url}}"
+							],
+							"path": [
+								"playbooks",
+								"recommendations"
+							],
+							"query": [
+								{
+									"key": "incident_id",
+									"value": "{{rec_incident_high_id}}"
+								}
+							]
+						},
+						"description": "**Student:** Hayam Itani\n\nRecommendations are for administrators and analysts.\n\n**Expected:** `403 Forbidden`",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{token_employee}}",
+									"type": "string"
+								}
+							]
+						}
+					},
+					"response": [
+						{
+							"name": "Recommend - employee is not allowed (403)",
+							"originalRequest": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{playbooks_url}}/playbooks/recommendations?incident_id={{rec_incident_high_id}}",
+									"host": [
+										"{{playbooks_url}}"
+									],
+									"path": [
+										"playbooks",
+										"recommendations"
+									],
+									"query": [
+										{
+											"key": "incident_id",
+											"value": "{{rec_incident_high_id}}"
+										}
+									]
+								}
+							},
+							"status": "FORBIDDEN",
+							"code": 403,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Server",
+									"value": "Werkzeug/3.1.9 Python/3.11.9"
+								},
+								{
+									"key": "Date",
+									"value": "Fri, 04 Dec 2026 09:51:55 GMT"
+								},
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								},
+								{
+									"key": "Content-Length",
+									"value": "87"
+								},
+								{
+									"key": "X-Student-Name",
+									"value": "Hayam Itani"
+								},
+								{
+									"key": "X-Service-Name",
+									"value": "Security Playbook and Response Automation Service"
+								},
+								{
+									"key": "X-Content-Type-Options",
+									"value": "nosniff"
+								},
+								{
+									"key": "X-Frame-Options",
+									"value": "DENY"
+								},
+								{
+									"key": "Cache-Control",
+									"value": "no-store"
+								},
+								{
+									"key": "Connection",
+									"value": "close"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"status\": \"error\",\n    \"message\": \"User does not have permission to perform this operation\"\n}"
+						}
+					]
+				},
+				{
+					"name": "Recommend - incident_id missing (400)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 400 Bad Request\", function () {",
+									"    pm.response.to.have.status(400);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{playbooks_url}}/playbooks/recommendations",
+							"host": [
+								"{{playbooks_url}}"
+							],
+							"path": [
+								"playbooks",
+								"recommendations"
+							]
+						},
+						"description": "**Student:** Hayam Itani\n\nThe incident_id query parameter is required.\n\n**Expected:** `400 Bad Request`",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{token_admin}}",
+									"type": "string"
+								}
+							]
+						}
+					},
+					"response": [
+						{
+							"name": "Recommend - incident_id missing (400)",
+							"originalRequest": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{playbooks_url}}/playbooks/recommendations",
+									"host": [
+										"{{playbooks_url}}"
+									],
+									"path": [
+										"playbooks",
+										"recommendations"
+									]
+								}
+							},
+							"status": "BAD REQUEST",
+							"code": 400,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Server",
+									"value": "Werkzeug/3.1.9 Python/3.11.9"
+								},
+								{
+									"key": "Date",
+									"value": "Fri, 04 Dec 2026 09:51:55 GMT"
+								},
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								},
+								{
+									"key": "Content-Length",
+									"value": "76"
+								},
+								{
+									"key": "X-Student-Name",
+									"value": "Hayam Itani"
+								},
+								{
+									"key": "X-Service-Name",
+									"value": "Security Playbook and Response Automation Service"
+								},
+								{
+									"key": "X-Content-Type-Options",
+									"value": "nosniff"
+								},
+								{
+									"key": "X-Frame-Options",
+									"value": "DENY"
+								},
+								{
+									"key": "Cache-Control",
+									"value": "no-store"
+								},
+								{
+									"key": "Connection",
+									"value": "close"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"status\": \"error\",\n    \"message\": \"incident_id is required, e.g. ?incident_id=1\"\n}"
+						}
+					]
+				},
+				{
+					"name": "Recommend - incident_id is not a number (400)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 400 Bad Request\", function () {",
+									"    pm.response.to.have.status(400);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{playbooks_url}}/playbooks/recommendations?incident_id=abc",
+							"host": [
+								"{{playbooks_url}}"
+							],
+							"path": [
+								"playbooks",
+								"recommendations"
+							],
+							"query": [
+								{
+									"key": "incident_id",
+									"value": "abc"
+								}
+							]
+						},
+						"description": "**Student:** Hayam Itani\n\nincident_id must be a positive whole number.\n\n**Expected:** `400 Bad Request`",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{token_admin}}",
+									"type": "string"
+								}
+							]
+						}
+					},
+					"response": [
+						{
+							"name": "Recommend - incident_id is not a number (400)",
+							"originalRequest": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{playbooks_url}}/playbooks/recommendations?incident_id=abc",
+									"host": [
+										"{{playbooks_url}}"
+									],
+									"path": [
+										"playbooks",
+										"recommendations"
+									],
+									"query": [
+										{
+											"key": "incident_id",
+											"value": "abc"
+										}
+									]
+								}
+							},
+							"status": "BAD REQUEST",
+							"code": 400,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Server",
+									"value": "Werkzeug/3.1.9 Python/3.11.9"
+								},
+								{
+									"key": "Date",
+									"value": "Fri, 04 Dec 2026 09:51:55 GMT"
+								},
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								},
+								{
+									"key": "Content-Length",
+									"value": "72"
+								},
+								{
+									"key": "X-Student-Name",
+									"value": "Hayam Itani"
+								},
+								{
+									"key": "X-Service-Name",
+									"value": "Security Playbook and Response Automation Service"
+								},
+								{
+									"key": "X-Content-Type-Options",
+									"value": "nosniff"
+								},
+								{
+									"key": "X-Frame-Options",
+									"value": "DENY"
+								},
+								{
+									"key": "Cache-Control",
+									"value": "no-store"
+								},
+								{
+									"key": "Connection",
+									"value": "close"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"status\": \"error\",\n    \"message\": \"'incident_id' must be a positive integer\"\n}"
+						}
+					]
+				},
+				{
+					"name": "Recommend - incident does not exist (404)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 404 Not Found\", function () {",
+									"    pm.response.to.have.status(404);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{playbooks_url}}/playbooks/recommendations?incident_id=99999",
+							"host": [
+								"{{playbooks_url}}"
+							],
+							"path": [
+								"playbooks",
+								"recommendations"
+							],
+							"query": [
+								{
+									"key": "incident_id",
+									"value": "99999"
+								}
+							]
+						},
+						"description": "**Student:** Hayam Itani\n\nThere is no incident 99999.\n\n**Expected:** `404 Not Found`",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{token_admin}}",
+									"type": "string"
+								}
+							]
+						}
+					},
+					"response": [
+						{
+							"name": "Recommend - incident does not exist (404)",
+							"originalRequest": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{playbooks_url}}/playbooks/recommendations?incident_id=99999",
+									"host": [
+										"{{playbooks_url}}"
+									],
+									"path": [
+										"playbooks",
+										"recommendations"
+									],
+									"query": [
+										{
+											"key": "incident_id",
+											"value": "99999"
+										}
+									]
+								}
+							},
+							"status": "NOT FOUND",
+							"code": 404,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Server",
+									"value": "Werkzeug/3.1.9 Python/3.11.9"
+								},
+								{
+									"key": "Date",
+									"value": "Fri, 04 Dec 2026 09:51:55 GMT"
+								},
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								},
+								{
+									"key": "Content-Length",
+									"value": "64"
+								},
+								{
+									"key": "X-Student-Name",
+									"value": "Hayam Itani"
+								},
+								{
+									"key": "X-Service-Name",
+									"value": "Security Playbook and Response Automation Service"
+								},
+								{
+									"key": "X-Content-Type-Options",
+									"value": "nosniff"
+								},
+								{
+									"key": "X-Frame-Options",
+									"value": "DENY"
+								},
+								{
+									"key": "Cache-Control",
+									"value": "no-store"
+								},
+								{
+									"key": "Connection",
+									"value": "close"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"status\": \"error\",\n    \"message\": \"Incident with id 99999 not found\"\n}"
+						}
+					]
+				},
+				{
+					"name": "Playbook steps were not started",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 200 OK\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test(\"All steps Pending\", function () {",
+									"    const body = pm.response.json();",
+									"    pm.expect(body.data.actions.every(a => a.status === \"Pending\")).to.be.true;",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{playbooks_url}}/playbooks/{{rec_containment_id}}",
+							"host": [
+								"{{playbooks_url}}"
+							],
+							"path": [
+								"playbooks",
+								"{{rec_containment_id}}"
+							]
+						},
+						"description": "**Student:** Hayam Itani\n\nA recommendation only suggests: the steps of the recommended playbook are all still Pending.\n\n**Expected:** `200 OK`",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{token_admin}}",
+									"type": "string"
+								}
+							]
+						}
+					},
+					"response": [
+						{
+							"name": "Playbook steps were not started",
+							"originalRequest": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{playbooks_url}}/playbooks/{{rec_containment_id}}",
+									"host": [
+										"{{playbooks_url}}"
+									],
+									"path": [
+										"playbooks",
+										"{{rec_containment_id}}"
+									]
+								}
+							},
+							"status": "OK",
+							"code": 200,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Server",
+									"value": "Werkzeug/3.1.9 Python/3.11.9"
+								},
+								{
+									"key": "Date",
+									"value": "Fri, 04 Dec 2026 09:51:55 GMT"
+								},
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								},
+								{
+									"key": "Content-Length",
+									"value": "856"
+								},
+								{
+									"key": "X-Student-Name",
+									"value": "Hayam Itani"
+								},
+								{
+									"key": "X-Service-Name",
+									"value": "Security Playbook and Response Automation Service"
+								},
+								{
+									"key": "X-Content-Type-Options",
+									"value": "nosniff"
+								},
+								{
+									"key": "X-Frame-Options",
+									"value": "DENY"
+								},
+								{
+									"key": "Cache-Control",
+									"value": "no-store"
+								},
+								{
+									"key": "Connection",
+									"value": "close"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"status\": \"success\",\n    \"message\": \"Playbook retrieved successfully\",\n    \"data\": {\n        \"playbook_id\": 1,\n        \"name\": \"Malware containment\",\n        \"description\": \"Contain malware on servers before it spreads\",\n        \"incident_category\": \"Malware\",\n        \"severity\": \"Critical\",\n        \"created_by\": 1,\n        \"created_at\": \"2026-12-04 09:51:52\",\n        \"action_count\": 3,\n        \"progress\": {\n            \"completed\": 0,\n            \"total\": 3\n        },\n        \"actions\": [\n            {\n                \"action_id\": 1,\n                \"playbook_id\": 1,\n                \"description\": \"Isolate the affected host from the network\",\n                \"step_number\": 1,\n                \"status\": \"Pending\",\n                \"assigned_user_id\": null,\n                \"completed_at\": null\n            },\n            {\n                \"action_id\": 2,\n                \"playbook_id\": 1,\n                \"description\": \"Collect memory and disk evidence\",\n                \"step_number\": 2,\n                \"status\": \"Pending\",\n                \"assigned_user_id\": null,\n                \"completed_at\": null\n            },\n            {\n                \"action_id\": 3,\n                \"playbook_id\": 1,\n                \"description\": \"Remove the malware and restore from a clean backup\",\n                \"step_number\": 3,\n                \"status\": \"Pending\",\n                \"assigned_user_id\": null,\n                \"completed_at\": null\n            }\n        ]\n    }\n}"
+						}
+					]
+				},
+				{
+					"name": "Audit log - denied recommendation",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 200 OK\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test(\"Denied request logged\", function () {",
+									"    const body = pm.response.json();",
+									"    pm.expect(body.data.some(l => l.description.includes(\"recommendations for incident\"))).to.be.true;",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{audit_url}}/logs/search?action=UNAUTHORIZED_ACCESS",
+							"host": [
+								"{{audit_url}}"
+							],
+							"path": [
+								"logs",
+								"search"
+							],
+							"query": [
+								{
+									"key": "action",
+									"value": "UNAUTHORIZED_ACCESS"
+								}
+							]
+						},
+						"description": "**Student:** Hayam Itani\n\nThe 403 above is written to the audit log.\n\n**Expected:** `200 OK`",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{token_auditor}}",
+									"type": "string"
+								}
+							]
+						}
+					},
+					"response": [
+						{
+							"name": "Audit log - denied recommendation",
+							"originalRequest": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{audit_url}}/logs/search?action=UNAUTHORIZED_ACCESS",
+									"host": [
+										"{{audit_url}}"
+									],
+									"path": [
+										"logs",
+										"search"
+									],
+									"query": [
+										{
+											"key": "action",
+											"value": "UNAUTHORIZED_ACCESS"
+										}
+									]
+								}
+							},
+							"status": "OK",
+							"code": 200,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Server",
+									"value": "Werkzeug/3.1.9 Python/3.11.9"
+								},
+								{
+									"key": "Date",
+									"value": "Fri, 04 Dec 2026 09:51:55 GMT"
+								},
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								},
+								{
+									"key": "Content-Length",
+									"value": "810"
+								},
+								{
+									"key": "X-Student-Name",
+									"value": "Hayam Itani"
+								},
+								{
+									"key": "X-Service-Name",
+									"value": "Security Audit Logging Service"
+								},
+								{
+									"key": "X-Content-Type-Options",
+									"value": "nosniff"
+								},
+								{
+									"key": "X-Frame-Options",
+									"value": "DENY"
+								},
+								{
+									"key": "Cache-Control",
+									"value": "no-store"
+								},
+								{
+									"key": "Connection",
+									"value": "close"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"status\": \"success\",\n    \"message\": \"Logs retrieved successfully\",\n    \"data\": [\n        {\n            \"log_id\": 29,\n            \"user_id\": 3,\n            \"username\": \"employee\",\n            \"user_still_exists\": true,\n            \"action\": \"UNAUTHORIZED_ACCESS\",\n            \"description\": \"employee (Regular Employee) attempted GET /hayam-itani/playbooks/recommendations without permission 'playbooks:recommend'\",\n            \"timestamp\": \"2026-12-04 09:51:55\",\n            \"severity\": \"Warning\",\n            \"related_service\": \"Playbooks\",\n            \"integrity\": \"verified\"\n        },\n        {\n            \"log_id\": 28,\n            \"user_id\": 2,\n            \"username\": \"analyst\",\n            \"user_still_exists\": true,\n            \"action\": \"UNAUTHORIZED_ACCESS\",\n            \"description\": \"analyst (Security Analyst) asked for recommendations for incident #2, which is not assigned to them\",\n            \"timestamp\": \"2026-12-04 09:51:55\",\n            \"severity\": \"Warning\",\n            \"related_service\": \"Playbooks\",\n            \"integrity\": \"verified\"\n        }\n    ],\n    \"count\": 2,\n    \"total\": 2,\n    \"filters\": {\n        \"action\": \"UNAUTHORIZED_ACCESS\"\n    }\n}"
+						}
+					]
+				}
+			]
+		}
+	],
+	"variable": [
+		{
+			"key": "vulnerabilities_url",
+			"value": "http://127.0.0.1:5007/Hamed_Bou_Saleh",
+			"type": "string"
 		}
 	]
 }
