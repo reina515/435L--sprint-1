@@ -52,7 +52,10 @@ CREATE TABLE IF NOT EXISTS incidents (
     status              TEXT NOT NULL DEFAULT 'Open'
                         CHECK (status IN ('Open', 'Under Investigation', 'Mitigated', 'Resolved', 'Closed')),
     created_at          TEXT NOT NULL DEFAULT (strftime('%Y-%m-%d %H:%M:%S', 'now')),
-    resolved_at         TEXT
+    resolved_at         TEXT,
+    -- Sprint 2 (Hayam Itani): last assignment, status change or note (Incomplete Workflow Alerts).
+    -- Databases made before Sprint 2 get this column from shared/db.py (ADDED_COLUMNS).
+    last_activity_at    TEXT
 );
 
 CREATE TABLE IF NOT EXISTS investigation_notes (
@@ -177,5 +180,24 @@ CREATE TABLE IF NOT EXISTS response_actions (
     status           TEXT NOT NULL DEFAULT 'Pending' CHECK (status IN ('Pending', 'In Progress', 'Completed')),
     assigned_user_id INTEGER REFERENCES users(user_id) ON DELETE SET NULL,
     completed_at     TEXT,
+    -- Sprint 2 (Hayam Itani): when the step was added (Incomplete Workflow Alerts).
+    -- Databases made before Sprint 2 get this column from shared/db.py (ADDED_COLUMNS).
+    created_at       TEXT,
     UNIQUE (playbook_id, step_number)
+);
+
+-- Sprint 2 (Hayam Itani) - Incomplete Workflow Alerts: one row per alert sent, so an alert is never sent
+-- twice. The row is written BEFORE the notification ("claim") and removed again if the notification fails.
+-- since = when the waiting started; new activity gives a new "since", so an item stuck again is reported again.
+CREATE TABLE IF NOT EXISTS workflow_alerts (
+    alert_id        INTEGER PRIMARY KEY AUTOINCREMENT,
+    alert_type      TEXT NOT NULL CHECK (alert_type IN ('UNASSIGNED_INCIDENT', 'STALLED_INVESTIGATION',
+                                                        'PENDING_RESPONSE_STEP')),
+    item_id         INTEGER NOT NULL,          -- incident_id, or action_id for PENDING_RESPONSE_STEP
+    user_id         INTEGER NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+    since           TEXT NOT NULL,
+    title           TEXT NOT NULL,
+    notification_id INTEGER,
+    sent_at         TEXT NOT NULL DEFAULT (strftime('%Y-%m-%d %H:%M:%S', 'now')),
+    UNIQUE (alert_type, item_id, user_id, since)
 );

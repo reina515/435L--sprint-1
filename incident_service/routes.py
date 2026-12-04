@@ -9,12 +9,15 @@ Endpoints (all under /hayam-itani, the student's name, e.g. POST /hayam-itani/in
   PUT    /incidents/{id}/assign   assign to an analyst     (Admin)
   PUT    /incidents/{id}/status   next lifecycle step      (Admin | Analyst: assigned)   D2: only Admin closes
   POST   /incidents/{id}/notes    add investigation note   (Admin | Analyst: assigned)
+  POST   /incidents/workflow-alerts/run   Sprint 2: Incomplete Workflow Alerts - check now   (Admin)
+  GET    /incidents/workflow-alerts       Sprint 2: alerts sent so far                       (Admin, Auditor)
 
 Audit logs written: INCIDENT_CREATED, INCIDENT_ASSIGNED, INCIDENT_STATUS_CHANGED,
   INVALID_STATUS_TRANSITION (Warning), INCIDENT_NOTE_ADDED. Denied requests are logged as
   UNAUTHORIZED_ACCESS / UNAUTHENTICATED_ACCESS by shared/auth.py.
 Notifications sent: "Incident Assignment" to the assigned analyst; "Security Alert" to every
-  administrator when a Critical incident is reported.
+  administrator when a Critical incident is reported. Sprint 2: "System Notification" workflow alerts
+  (unassigned incident -> every administrator, stalled investigation -> the assigned analyst).
 Calls to other services: Users (GET /internal/users/{id} to check the analyst), Audit (POST /logs),
   Notifications (POST /notifications). Assets: checked directly in the shared database until the
   Asset service exposes an internal endpoint.
@@ -23,6 +26,7 @@ Calls to other services: Users (GET /internal/users/{id} to check the analyst), 
 
 from flask import Blueprint, g, request
 
+from shared import workflow_alerts
 from shared.audit_client import log_event
 from shared.auth import deny, owns_or_all, require_permission
 from shared.concurrency import run_concurrently
@@ -32,7 +36,7 @@ from shared.notification_client import notify
 from shared.permissions import ADMIN, ANALYST, EMPLOYEE, OWN
 from shared.security import (INCIDENT_CATEGORIES, SEVERITIES, clean_text, pagination,
                              parse_positive_int, reject_unknown_fields, require_fields,
-                             require_json_object, validate_choice)
+                             require_json_object, utc_now, validate_choice)
 from shared.user_client import UserServiceUnavailable, get_user, get_users_by_role
 from incident_service.models import Incident
 from incident_service.repository import IncidentRepository
@@ -45,6 +49,8 @@ ASSIGN_FIELDS = ["analyst_id"]   # brief: analyst id (the incident id is in the 
 STATUS_FIELDS = ["status"]   # brief: new status
 NOTE_FIELDS = ["content"]   # brief: note content
 LIST_PARAMS = ["status", "severity", "limit", "offset"]     # e.g. status, severity, limit, offset
+ALERT_LIST_PARAMS = ["alert_type", "limit", "offset"]       # Sprint 2: workflow alerts
+ALERT_TYPES = [workflow_alerts.UNASSIGNED_INCIDENT, workflow_alerts.STALLED_INVESTIGATION]
 
 
 def _owner_id(incident):
@@ -338,3 +344,98 @@ def add_investigation_note(incident_id):
     return success("Investigation note added successfully",
                    {"note": note.to_dict(), "incident": updated.to_dict()}, 201)
 
+
+
+# =====================================================================
+# 7. Incomplete Workflow Alerts - POST /incidents/workflow-alerts/run
+#    Student: Hayam Itani (Sprint 2 enhancement)
+# =====================================================================
+def check_incident_workflows(run_by=None):
+    """Find late incidents and alert the person responsible once. Used by the endpoint below and by
+    the automatic check (WORKFLOW_CHECK_EVERY_MINUTES, see app.py).
+
+      * no analyst for WORKFLOW_UNASSIGNED_MINUTES since it was reported -> every administrator
+      * assigned, unfinished, and no assignment / status change / note for WORKFLOW_STALLED_MINUTES
+        -> the assigned analyst
+
+    :param run_by: the administrator who asked for the check, None for the automatic check or a service
+    :type run_by: dict or None
+    :return: (results from workflow_alerts.send_alerts, time of the check)
+    :rtype: tuple[dict, str]
+    """
+    now = utc_now()
+    late = repo.late_incidents(workflow_alerts.cutoff(workflow_alerts.UNASSIGNED_INCIDENT, now),
+                               workflow_alerts.cutoff(workflow_alerts.STALLED_INVESTIGATION, now))
+    alerts = []
+    for incident in late:
+        if incident["assigned_analyst_id"] is None:
+            since = incident["created_at"]
+            wait = workflow_alerts.describe_wait(workflow_alerts.waiting_minutes(since, now))
+            alerts.append({"alert_type": workflow_alerts.UNASSIGNED_INCIDENT, "user_id": None,
+                           "title": f"Incident #{incident['incident_id']} still has no analyst",
+                           "message": f"'{incident['title']}' ({incident['severity']}) was reported {wait} ago "
+                                      f"and is not assigned to a Security Analyst yet."})
+        else:
+            since = incident["last_activity"]
+            wait = workflow_alerts.describe_wait(workflow_alerts.waiting_minutes(since, now))
+            alerts.append({"alert_type": workflow_alerts.STALLED_INVESTIGATION,
+                           "user_id": incident["assigned_analyst_id"],
+                           "title": f"No progress on incident #{incident['incident_id']}",
+                           "message": f"'{incident['title']}' ({incident['severity']}, {incident['status']}) is "
+                                      f"assigned to you and has had no status change or note for {wait}."})
+        alerts[-1].update(item_id=incident["incident_id"], since=since, severity=incident["severity"])
+
+    results = workflow_alerts.send_alerts(alerts, now)
+    who = f"'{run_by['username']}'" if run_by else "The automatic check"
+    log_event(user_id=run_by["user_id"] if run_by else None, action="WORKFLOW_CHECK_RUN",
+              description=f"{who} checked the incident workflows: {workflow_alerts.summary(results)}",
+              severity="Warning" if results["failed"] else "Information")
+    return results, now
+
+
+@bp.route("/incidents/workflow-alerts/run", methods=["POST"])
+@require_permission("workflow_alerts:run", allow_service=True)
+def run_incident_workflow_check():
+    """Check now for incidents left unassigned or stalled investigations and send the alerts.
+    Also accepted with the internal service key, so a scheduler can call it.
+
+    :return: 200 with checked_at, time_limits_minutes, sent, already_sent, failed
+    :rtype: tuple[flask.Response, int]
+    :raises ValidationError: a query parameter was sent (400)
+    """
+    if request.args:
+        raise ValidationError(f"Unknown query parameter(s): {', '.join(sorted(request.args))}")
+    results, now = check_incident_workflows(None if g.is_service else g.current_user)
+    limits = {key.lower(): workflow_alerts.LIMITS[key] for key in ALERT_TYPES}
+    return success(f"Incident workflow check finished: {workflow_alerts.summary(results)}",
+                   {"checked_at": now, "time_limits_minutes": limits, **results},
+                   counts={key: len(value) for key, value in results.items()})
+
+
+# =====================================================================
+# 8. Retrieve Workflow Alerts - GET /incidents/workflow-alerts
+#    Student: Hayam Itani (Sprint 2 enhancement)
+# =====================================================================
+@bp.route("/incidents/workflow-alerts", methods=["GET"])
+@require_permission("workflow_alerts:list")
+def list_incident_workflow_alerts():
+    """Incident workflow alerts sent so far, newest first (who was alerted, about what, since when).
+
+    Query: alert_type (UNASSIGNED_INCIDENT or STALLED_INVESTIGATION), limit, offset.
+
+    :return: 200 with data, count, total, filters
+    :rtype: tuple[flask.Response, int]
+    :raises ValidationError: unknown parameter or invalid alert_type (400)
+    """
+    unknown = sorted(set(request.args) - set(ALERT_LIST_PARAMS))
+    if unknown:
+        raise ValidationError(f"Unknown query parameter(s): {', '.join(unknown)}",
+                              {"allowed_parameters": ALERT_LIST_PARAMS})
+    types, filters = ALERT_TYPES, {}
+    if request.args.get("alert_type"):
+        filters["alert_type"] = validate_choice(request.args["alert_type"], "alert_type", ALERT_TYPES)
+        types = [filters["alert_type"]]
+    limit, offset = pagination(request.args)
+    alerts, total = workflow_alerts.list_alerts(types, limit, offset)
+    message = "Workflow alerts retrieved successfully" if alerts else "No workflow alerts have been sent"
+    return success(message, alerts, count=len(alerts), total=total, filters=filters)

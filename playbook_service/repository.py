@@ -184,7 +184,7 @@ class PlaybookRepository:
 
 
     def add_action(self, playbook_id, description, step_number, assigned_user_id):
-        """New step with status 'Pending'.
+        """New step with status 'Pending' (Sprint 2: created_at is saved for the workflow alerts).
 
         :param playbook_id: id of the playbook the step belongs to
         :type playbook_id: int
@@ -201,9 +201,9 @@ class PlaybookRepository:
         conn = get_db()
         try:
             cur = conn.execute(
-                "INSERT INTO response_actions (playbook_id, description, step_number, status, assigned_user_id) "
-                "VALUES (?, ?, ?, 'Pending', ?)",
-                (playbook_id, description, step_number, assigned_user_id),
+                "INSERT INTO response_actions (playbook_id, description, step_number, status, assigned_user_id, "
+                "created_at) VALUES (?, ?, ?, 'Pending', ?, ?)",
+                (playbook_id, description, step_number, assigned_user_id, utc_now()),
             )
             conn.commit()
             return cur.lastrowid
@@ -314,3 +314,34 @@ class PlaybookRepository:
                 "open_vulnerabilities": open_vulnerabilities, "matched_threats": matched_threats,
                 "candidate_playbooks": [dict(p) for p in playbooks]}
 
+
+    # ---------------------------------------------------------------- Sprint 2: workflow alerts
+    def pending_steps(self, ready_before):
+        """Pending steps that could start (every lower step of their playbook is Completed) and have been
+        ready since ready_before or earlier.
+
+        A step is "ready" from the later of: when it was added, and when the step before it was completed.
+        (Steps added before Sprint 2 count from the playbook's creation, see shared/db.py ADDED_COLUMNS.)
+
+        :param ready_before: cutoff time
+        :type ready_before: str
+        :return: action_id, playbook_id, step_number, description, assigned_user_id, playbook_name,
+            severity, ready_since
+        :rtype: list[dict]
+        """
+        conn = get_db()
+        try:
+            rows = conn.execute(
+                "SELECT * FROM ("
+                " SELECT a.action_id, a.playbook_id, a.step_number, a.description, a.assigned_user_id, "
+                " p.name AS playbook_name, p.severity, "
+                " MAX(COALESCE(a.created_at, p.created_at), "
+                "     COALESCE((SELECT MAX(b.completed_at) FROM response_actions b WHERE b.playbook_id = a.playbook_id "
+                "               AND b.step_number < a.step_number), COALESCE(a.created_at, p.created_at))) AS ready_since "
+                " FROM response_actions a JOIN playbooks p ON p.playbook_id = a.playbook_id "
+                " WHERE a.status = 'Pending' AND NOT EXISTS (SELECT 1 FROM response_actions b "
+                "   WHERE b.playbook_id = a.playbook_id AND b.step_number < a.step_number AND b.status != 'Completed')"
+                ") WHERE ready_since <= ? ORDER BY playbook_id, step_number", (ready_before,)).fetchall()
+        finally:
+            conn.close()
+        return [dict(r) for r in rows]

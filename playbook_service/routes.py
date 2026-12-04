@@ -13,11 +13,15 @@ Endpoints (all under /hayam-itani, the student's name, e.g. POST /hayam-itani/pl
                                     Sprint 2: Security Response Recommendation - best playbooks and
                                     remediation priority for an incident (Admin; Analyst: only an
                                     incident assigned to them)
+  POST   /playbooks/workflow-alerts/run   Sprint 2: Incomplete Workflow Alerts - check now   (Admin)
+  GET    /playbooks/workflow-alerts       Sprint 2: alerts sent so far                       (Admin, Auditor)
 
 Audit logs written: PLAYBOOK_CREATED, RESPONSE_ACTION_ADDED, RESPONSE_ACTION_UPDATED (every step
   change, so each action's execution history is kept), PLAYBOOK_DELETED (Warning). Denied requests
   are logged as UNAUTHORIZED_ACCESS / UNAUTHENTICATED_ACCESS by shared/auth.py.
-Notifications sent: "System Notification" to the user a response step is assigned to.
+Notifications sent: "System Notification" to the user a response step is assigned to. Sprint 2:
+  "System Notification" workflow alert when a step that could start is still Pending (to the assigned
+  user, or to every administrator when nobody is assigned).
 Calls to other services: Users (GET /internal/users/{id} to check the assigned user),
   Audit (POST /logs), Notifications (POST /notifications).
 Sprint 2: the recommendation reads (never changes) the incidents, assets, vulnerabilities and threats
@@ -28,6 +32,7 @@ import sqlite3
 
 from flask import Blueprint, g, request
 
+from shared import workflow_alerts
 from shared.audit_client import log_event
 from shared.auth import deny, owns_or_all, require_permission
 from shared.errors import (ValidationError, bad_request, conflict, not_found, service_unavailable,
@@ -50,6 +55,8 @@ ACTION_FIELDS = ["description", "step_number", "assigned_user_id"]
 ACTION_UPDATE_FIELDS = ["status", "assigned_user_id", "completion_date"]
 LIST_PARAMS = ["incident_category", "severity", "limit", "offset"]
 RECOMMEND_PARAMS = ["incident_id"]
+ALERT_LIST_PARAMS = ["limit", "offset"]                     # Sprint 2: workflow alerts
+ALERT_TYPES = [workflow_alerts.PENDING_RESPONSE_STEP]
 
 # Sprint 2: read once when the service starts; a broken rules file stops the start with a clear message
 RULES = recommender.load_rules(recommender.RULES_PATH)
@@ -389,3 +396,80 @@ def recommend_response():
         "context": {"asset": context["asset"], "open_vulnerabilities": context["open_vulnerabilities"],
                     "matched_threats": context["matched_threats"]},
     })
+
+
+
+# =====================================================================
+# 8. Incomplete Workflow Alerts - POST /playbooks/workflow-alerts/run
+#    Student: Hayam Itani (Sprint 2 enhancement)
+# =====================================================================
+def check_playbook_workflows(run_by=None):
+    """Find response steps that could start but are still Pending after WORKFLOW_PENDING_STEP_MINUTES and
+    alert the person responsible once: the assigned user, or every administrator when nobody is assigned.
+    Used by the endpoint below and by the automatic check (WORKFLOW_CHECK_EVERY_MINUTES, see app.py).
+
+    :param run_by: the administrator who asked for the check, None for the automatic check or a service
+    :type run_by: dict or None
+    :return: (results from workflow_alerts.send_alerts, time of the check)
+    :rtype: tuple[dict, str]
+    """
+    now = utc_now()
+    alerts = []
+    for step in repo.pending_steps(workflow_alerts.cutoff(workflow_alerts.PENDING_RESPONSE_STEP, now)):
+        wait = workflow_alerts.describe_wait(workflow_alerts.waiting_minutes(step["ready_since"], now))
+        who = "" if step["assigned_user_id"] else " Nobody is assigned to it."
+        alerts.append({"alert_type": workflow_alerts.PENDING_RESPONSE_STEP, "item_id": step["action_id"],
+                       "user_id": step["assigned_user_id"], "since": step["ready_since"],
+                       "severity": step["severity"],
+                       "title": f"Step {step['step_number']} of playbook '{step['playbook_name']}' is still Pending",
+                       "message": f"Step {step['step_number']} (action #{step['action_id']}) could start {wait} ago "
+                                  f"and has not been started: {step['description']}.{who}"})
+
+    results = workflow_alerts.send_alerts(alerts, now)
+    who = f"'{run_by['username']}'" if run_by else "The automatic check"
+    log_event(user_id=run_by["user_id"] if run_by else None, action="WORKFLOW_CHECK_RUN",
+              description=f"{who} checked the playbook response steps: {workflow_alerts.summary(results)}",
+              severity="Warning" if results["failed"] else "Information")
+    return results, now
+
+
+@bp.route("/playbooks/workflow-alerts/run", methods=["POST"])
+@require_permission("workflow_alerts:run", allow_service=True)
+def run_playbook_workflow_check():
+    """Check now for response steps still Pending after the time limit and send the alerts.
+    Also accepted with the internal service key, so a scheduler can call it.
+
+    :return: 200 with checked_at, time_limits_minutes, sent, already_sent, failed
+    :rtype: tuple[flask.Response, int]
+    :raises ValidationError: a query parameter was sent (400)
+    """
+    if request.args:
+        raise ValidationError(f"Unknown query parameter(s): {', '.join(sorted(request.args))}")
+    results, now = check_playbook_workflows(None if g.is_service else g.current_user)
+    limits = {key.lower(): workflow_alerts.LIMITS[key] for key in ALERT_TYPES}
+    return success(f"Playbook workflow check finished: {workflow_alerts.summary(results)}",
+                   {"checked_at": now, "time_limits_minutes": limits, **results},
+                   counts={key: len(value) for key, value in results.items()})
+
+
+# =====================================================================
+# 9. Retrieve Workflow Alerts - GET /playbooks/workflow-alerts
+#    Student: Hayam Itani (Sprint 2 enhancement)
+# =====================================================================
+@bp.route("/playbooks/workflow-alerts", methods=["GET"])
+@require_permission("workflow_alerts:list")
+def list_playbook_workflow_alerts():
+    """Response-step alerts sent so far, newest first.
+
+    :return: 200 with data, count, total
+    :rtype: tuple[flask.Response, int]
+    :raises ValidationError: unknown parameter or bad limit / offset (400)
+    """
+    unknown = sorted(set(request.args) - set(ALERT_LIST_PARAMS))
+    if unknown:
+        raise ValidationError(f"Unknown query parameter(s): {', '.join(unknown)}",
+                              {"allowed_parameters": ALERT_LIST_PARAMS})
+    limit, offset = pagination(request.args)
+    alerts, total = workflow_alerts.list_alerts(ALERT_TYPES, limit, offset)
+    message = "Workflow alerts retrieved successfully" if alerts else "No workflow alerts have been sent"
+    return success(message, alerts, count=len(alerts), total=total)

@@ -119,6 +119,48 @@ Errors: 400 `Missing required field(s): content`; 401; 403; 404;
 409 `Incident #4 is closed; notes can no longer be added`.
 Side effects: `INCIDENT_NOTE_ADDED` log.
 
+## 7. Run Incomplete Workflow Check (Sprint 2 – Incomplete Workflow Alerts)
+**POST** `/incidents/workflow-alerts/run` — Auth: Admin, or a scheduler with the internal service key
+(`X-Service-Key`). No body, no query parameters.
+Finds unfinished incidents (not `Resolved`/`Closed`) that have waited too long and sends each alert **once** as a
+`System Notification` to the person responsible:
+
+| Alert type | Late when | Sent to |
+|---|---|---|
+| `UNASSIGNED_INCIDENT` | no analyst `WORKFLOW_UNASSIGNED_MINUTES` (default 240) after it was reported | every active administrator |
+| `STALLED_INVESTIGATION` | assigned, and no assignment, status change or note for `WORKFLOW_STALLED_MINUTES` (default 1440) | the assigned analyst |
+
+```json
+{ "status": "success",
+  "message": "Incident workflow check finished: 2 alert(s) sent, 0 already sent before, 0 failed",
+  "data": { "checked_at": "2026-12-04 10:41:20",
+            "time_limits_minutes": { "unassigned_incident": 240, "stalled_investigation": 1440 },
+            "sent": [ { "alert_type": "STALLED_INVESTIGATION", "item_id": 2, "user_id": 2,
+                        "title": "No progress on incident #2", "waiting_since": "2026-12-03 09:12:40",
+                        "waiting_minutes": 1528, "alert_id": 2, "notification_id": 8 } ],
+            "already_sent": [], "failed": [] },
+  "counts": { "sent": 1, "already_sent": 0, "failed": 0 } }
+```
+Each alert is stored in `workflow_alerts` before the notification is sent, with
+`UNIQUE (alert_type, item_id, user_id, since)`, so the same wait is never reported twice, even by two checks
+running at the same time. `since` is when the waiting started: after new activity (e.g. a note) a later stall is
+reported again. If the Notification service does not accept an alert, it is listed under `failed` with the reason
+and not stored, so the next check tries again; if the Users service is down, only the administrator alerts fail.
+Errors: 400 `Unknown query parameter(s): ...`; 401; 403 Analyst/Auditor/Employee.
+Side effects: `WORKFLOW_CHECK_RUN` log (Warning when an alert failed).
+Settings (`.env`, optional, whole minutes): `WORKFLOW_UNASSIGNED_MINUTES`, `WORKFLOW_STALLED_MINUTES`,
+`WORKFLOW_CHECK_EVERY_MINUTES` (default `0` = off; above 0 the service also runs the check by itself every that
+many minutes, logged as `The automatic check ...`). A wrong value stops the service at start with a message naming it.
+`incidents.last_activity_at` (new column) is set when an incident is reported, assigned, changes status or gets
+a note; databases made before Sprint 2 get the column automatically at start (`shared/db.py`, `ADDED_COLUMNS`).
+
+## 8. Retrieve Workflow Alerts (Sprint 2)
+**GET** `/incidents/workflow-alerts?alert_type=&limit=&offset=` — Auth: Admin, Auditor.
+Incident alerts sent so far, newest first: `alert_id`, `alert_type`, `item_id` (incident id), `user_id`, `since`,
+`title`, `notification_id`, `sent_at`; plus `count`, `total`, `filters`. Nothing sent → 200
+`No workflow alerts have been sent`. `alert_type`: `UNASSIGNED_INCIDENT` or `STALLED_INVESTIGATION`.
+Errors: 400 invalid `alert_type`, unknown parameter, bad `limit`/`offset`; 401; 403 Analyst/Employee.
+
 ---
 
 # Service 4 – Threat Intelligence (port 5004)
@@ -352,3 +394,22 @@ Errors: 400 `incident_id is required, e.g. ?incident_id=1`, `'incident_id' must 
 Settings: the numbers can be changed in the rules file without changing code; another file can be used with
 `RECOMMENDATION_RULES_PATH` in `.env`. The file is checked when the service starts, and a wrong value stops the
 start with a message naming it (e.g. `'priority.levels' must go from the highest minimum down to 0`).
+
+## 8. Run Incomplete Workflow Check (Sprint 2 – Incomplete Workflow Alerts)
+**POST** `/playbooks/workflow-alerts/run` — Auth: Admin, or a scheduler with the internal service key.
+Same behaviour and response as the Incident service check, for one alert type:
+
+| Alert type | Late when | Sent to |
+|---|---|---|
+| `PENDING_RESPONSE_STEP` | the step could start (every lower step of its playbook is `Completed`) but is still `Pending` `WORKFLOW_PENDING_STEP_MINUTES` (default 1440) later | the assigned user, or every active administrator when nobody is assigned |
+
+A step can start from the later of: when it was added, and when the step before it was completed. A step that
+waits for an earlier step is never late. `response_actions.created_at` (new column) is saved when a step is added;
+steps from before Sprint 2 count from the playbook's creation. Notification title, e.g.
+`Step 1 of playbook 'Account lockout response' is still Pending`.
+Errors: 400 unknown query parameter; 401; 403 Analyst/Auditor/Employee. Side effects: `WORKFLOW_CHECK_RUN` log.
+
+## 9. Retrieve Workflow Alerts (Sprint 2)
+**GET** `/playbooks/workflow-alerts?limit=&offset=` — Auth: Admin, Auditor.
+Response-step alerts sent so far (`item_id` = action id), same fields as the incident list.
+Errors: 400 unknown parameter / bad `limit`/`offset`; 401; 403 Analyst/Employee.

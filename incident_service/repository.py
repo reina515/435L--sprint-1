@@ -34,12 +34,13 @@ class IncidentRepository:
         :return: the new incident_id (cursor.lastrowid)
         :rtype: int
         """
+        now = utc_now()
         conn = get_db()
         try:
             cur = conn.execute(
-                "INSERT INTO incidents (title, description, category, severity, reporter_id, asset_id, status, created_at) "
-                "VALUES (?, ?, ?, ?, ?, ?, 'Open', ?)",
-                (title, description, category, severity, reporter_id, asset_id, utc_now()),
+                "INSERT INTO incidents (title, description, category, severity, reporter_id, asset_id, status, created_at, "
+                "last_activity_at) VALUES (?, ?, ?, ?, ?, ?, 'Open', ?, ?)",
+                (title, description, category, severity, reporter_id, asset_id, now, now),
             )
             conn.commit()
             return cur.lastrowid
@@ -117,7 +118,7 @@ class IncidentRepository:
         return row
 
     def assign(self, incident_id, analyst_id):
-        """Set assigned_analyst_id on one incident.
+        """Set assigned_analyst_id on one incident (Sprint 2: and its last activity time).
 
         :param incident_id: id of the incident
         :type incident_id: int
@@ -126,7 +127,8 @@ class IncidentRepository:
         """
         conn = get_db()
         try:
-            conn.execute("UPDATE incidents SET assigned_analyst_id = ? WHERE incident_id = ?", (analyst_id, incident_id))
+            conn.execute("UPDATE incidents SET assigned_analyst_id = ?, last_activity_at = ? WHERE incident_id = ?",
+                         (analyst_id, utc_now(), incident_id))
             conn.commit()
         finally:
             conn.close()
@@ -146,12 +148,14 @@ class IncidentRepository:
         :return: True if the row changed, False if someone changed it first
         :rtype: bool
         """
-        resolved_at = utc_now() if new_status == "Resolved" else None
+        now = utc_now()
+        resolved_at = now if new_status == "Resolved" else None
         conn = get_db()
         try:
             cur = conn.execute(
-                "UPDATE incidents SET status = ?, resolved_at = COALESCE(resolved_at, ?) WHERE incident_id = ? AND status = ?",
-                (new_status, resolved_at, incident_id, old_status),
+                "UPDATE incidents SET status = ?, resolved_at = COALESCE(resolved_at, ?), last_activity_at = ? "
+                "WHERE incident_id = ? AND status = ?",
+                (new_status, resolved_at, now, incident_id, old_status),
             )
             conn.commit()
             return cur.rowcount > 0
@@ -160,6 +164,7 @@ class IncidentRepository:
 
     def add_note(self, incident_id, analyst_id, content):
         """Insert an investigation note linked to one incident (FK incident_id).
+        Sprint 2: the incident's last activity time is set in the same transaction.
 
         :param incident_id: id of the incident the note belongs to
         :type incident_id: int
@@ -170,13 +175,15 @@ class IncidentRepository:
         :return: the new note_id
         :rtype: int
         """
+        now = utc_now()
         conn = get_db()
         try:
             cur = conn.execute(
                 "INSERT INTO investigation_notes (incident_id, analyst_id, content, created_at) "
                 "VALUES (?, ?, ?, ?)",
-                (incident_id, analyst_id, content, utc_now()),
+                (incident_id, analyst_id, content, now),
             )
+            conn.execute("UPDATE incidents SET last_activity_at = ? WHERE incident_id = ?", (now, incident_id))
             conn.commit()
             return cur.lastrowid
         finally:
@@ -202,3 +209,30 @@ class IncidentRepository:
         finally:
             if own_connection:
                 conn.close()
+
+    # ---------------------------------------------------------------- Sprint 2: workflow alerts
+    def late_incidents(self, unassigned_before, stalled_before):
+        """Unfinished incidents (not Resolved / Closed) that have waited too long.
+
+        Without an analyst: reported at or before unassigned_before. With an analyst: no assignment,
+        status change or note since stalled_before (stalled investigation).
+
+        :param unassigned_before: cutoff for incidents without an analyst
+        :type unassigned_before: str
+        :param stalled_before: cutoff for the last activity of assigned incidents
+        :type stalled_before: str
+        :return: incident_id, title, severity, status, assigned_analyst_id, created_at, last_activity
+        :rtype: list[dict]
+        """
+        conn = get_db()
+        try:
+            rows = conn.execute(
+                "SELECT incident_id, title, severity, status, assigned_analyst_id, created_at, "
+                "COALESCE(last_activity_at, created_at) AS last_activity FROM incidents "
+                "WHERE status NOT IN ('Resolved', 'Closed') AND ("
+                "(assigned_analyst_id IS NULL AND created_at <= ?) OR "
+                "(assigned_analyst_id IS NOT NULL AND COALESCE(last_activity_at, created_at) <= ?)) "
+                "ORDER BY incident_id", (unassigned_before, stalled_before)).fetchall()
+        finally:
+            conn.close()
+        return [dict(r) for r in rows]
