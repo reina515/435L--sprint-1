@@ -1,0 +1,98 @@
+# Asset (5002), Reports (5006) and Vulnerability (5007) services plus the
+# two services they depend on (Users 5001, Audit 5005).
+#
+#   docker compose up -d --build        start everything
+#   docker compose ps                   container status, health and port mapping
+#   docker compose logs -f asset        logs of one service
+#   docker compose stop asset && docker compose start asset      stop / restart one container
+#   docker compose down                 stop and remove containers (the data volume is kept)
+#   docker compose down -v              ... and also delete the data volume
+#
+# Secrets come from the .env file (JWT_SECRET, FERNET_KEY, HMAC_KEY, SERVICE_API_KEY, ...). They are
+# not written into any image or into this file.
+
+x-common: &common
+  env_file: .env
+  restart: unless-stopped
+  networks: [sir-net]
+  volumes:
+    - sir-data:/data          # one SQLite database shared by all services, as in Sprint I
+  environment: &common-env
+    HOST: 0.0.0.0
+    DATABASE_PATH: /data/security.db
+    USE_HTTPS: "false"
+    USER_SERVICE_URL: http://users:5001
+    AUDIT_SERVICE_URL: http://audit:5005
+    ASSET_SERVICE_URL: http://asset:5002
+    USER_SERVICE_PORT: "5001"
+    AUDIT_SERVICE_PORT: "5005"
+    ASSET_SERVICE_PORT: "5002"
+    REPORT_SERVICE_PORT: "5006"
+    VULNERABILITY_SERVICE_PORT: "5007"
+
+services:
+  # one-shot job: creates the tables and the four sample accounts in the volume, then exits
+  db-setup:
+    build: { context: ., dockerfile: Dockerfile.base }
+    image: sir-base:sprint2
+    command: ["sh", "-c", "python database/init_db.py && python database/seed.py"]
+    env_file: .env
+    environment: *common-env
+    networks: [sir-net]
+    volumes: ["sir-data:/data"]
+    restart: "no"
+
+  users:
+    image: sir-base:sprint2    # built once by db-setup above (no second build of the same tag)
+    command: ["python", "user_service/app.py"]
+    <<: *common
+    depends_on: { db-setup: { condition: service_completed_successfully } }
+    ports: ["8001:5001"]
+    healthcheck: &hc
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5001/health', timeout=2)"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
+
+  audit:
+    image: sir-base:sprint2    # built once by db-setup above
+    command: ["python", "audit_service/app.py"]
+    <<: *common
+    depends_on: { db-setup: { condition: service_completed_successfully } }
+    ports: ["8005:5005"]
+    healthcheck:
+      <<: *hc
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5005/health', timeout=2)"]
+
+  asset:
+    build: { context: ., dockerfile: asset_service/Dockerfile }
+    image: asset-service:sprint2
+    <<: *common
+    depends_on:
+      users: { condition: service_healthy }
+      audit: { condition: service_healthy }
+    ports: ["8002:5002"]       # host 8002 -> container 5002
+
+  vulnerability:
+    build: { context: ., dockerfile: vulnerability_service/Dockerfile }
+    image: vulnerability-service:sprint2
+    <<: *common
+    depends_on:
+      asset: { condition: service_healthy }
+    ports: ["8007:5007"]       # host 8007 -> container 5007
+
+  report:
+    build: { context: ., dockerfile: report_service/Dockerfile }
+    image: report-service:sprint2
+    <<: *common
+    depends_on:
+      audit: { condition: service_healthy }
+    ports: ["8006:5006"]       # host 8006 -> container 5006
+
+networks:
+  sir-net:
+    driver: bridge
+
+volumes:
+  sir-data:
