@@ -1,7 +1,13 @@
-# Security Incident Detection and Response Management System (Sprint 1)
+# Security Incident Detection and Response Management System
 
 EECE 435L Final Project, American University of Beirut
 Team: **Reina Hani**, **Hayam Itani**, **Hamed Bou Saleh**
+Repository: https://github.com/reina515/EECE-435L-Final-Project
+
+| Sprint | Where | Contents |
+|--------|-------|----------|
+| Sprint 1 | branch `main`, tag `sprint1-final` | the 9 Flask services, the shared security layer, Postman collections |
+| Sprint 2 | branch `sprint2` | build automation, pytest suites, Docker, profiling and optimisation, HTTP status codes, and 9 professional enhancements (3 per student) |
 
 ## Overview
 
@@ -17,18 +23,31 @@ The system is split into **9 Flask microservices**. Each service owns one part o
 - Apply the Lab 2 security measures (SQL injection prevention, encryption, input limits, backups, HTTPS and so on).
 - Document and test every endpoint with Postman.
 
+**Goals of Sprint 2**
+
+- Automate the build of every service with PyBuilder (`build.py`) and a Makefile.
+- Test every service with pytest on a temporary database, with coverage.
+- Run the whole system in Docker containers from one Docker Compose file, on a private network with persistent volumes.
+- Profile the services (cProfile, line_profiler, memory_profiler, coverage), optimise what the profiles show and measure again.
+- Return consistent HTTP status codes (400, 401, 403, 404, 500, 503) with JSON error bodies.
+- Add three professional enhancements per student.
+
 ## Table of contents
 
 1. [Services and ownership](#1-services-and-ownership)
-2. [Setup and run](#2-setup-and-run)
-3. [Testing (Postman and automated tests)](#3-testing-postman-and-automated-tests)
-4. [Architecture and service pipeline](#4-architecture-and-service-pipeline)
-5. [API reference and permissions](#5-api-reference-and-permissions)
-6. [What each service does](#6-what-each-service-does)
-7. [Security measures (Lab 2)](#7-security-measures-lab-2)
-8. [Project structure](#8-project-structure)
-9. [Contributors and workflow](#9-contributors-and-workflow)
-10. [Citations and credits](#10-citations-and-credits)
+2. [Setup and run](#2-setup-and-run) (including [Docker Compose](#run-everything-with-docker-compose-sprint-2))
+3. [Testing (Postman and pytest)](#3-testing-postman-and-pytest)
+4. [Build automation (PyBuilder and Makefile)](#4-build-automation-pybuilder-and-makefile)
+5. [Profiling and optimisation](#5-profiling-and-optimisation)
+6. [HTTP status codes](#6-http-status-codes)
+7. [Sprint 2 enhancements](#7-sprint-2-enhancements)
+8. [Architecture and service pipeline](#8-architecture-and-service-pipeline)
+9. [API reference and permissions](#9-api-reference-and-permissions)
+10. [What each service does](#10-what-each-service-does)
+11. [Security measures (Lab 2)](#11-security-measures-lab-2)
+12. [Project structure](#12-project-structure)
+13. [Contributors and workflow](#13-contributors-and-workflow)
+14. [Citations and credits](#14-citations-and-credits)
 
 ---
 
@@ -52,17 +71,17 @@ Full endpoint references:
 
 - Users, Audit Logging, Notifications: [`docs/API_DOCUMENTATION.md`](docs/API_DOCUMENTATION.md)
 - Incidents, Threat Intelligence, Playbooks: [`docs/API_DOCUMENTATION_Incidents_Threats_Playbooks.md`](docs/API_DOCUMENTATION_Incidents_Threats_Playbooks.md)
-- Assets, Vulnerabilities, Reports: [section 5](#assets-vulnerabilities-and-reports-hamed-bou-saleh) of this README and the Postman collection `postman/Hamed_Bou_Saleh_Sprint_1.postman_collection.json`
+- Assets, Vulnerabilities, Reports: [section 9](#assets-vulnerabilities-and-reports-hamed-bou-saleh) of this README and the Postman collection `postman/Hamed_Bou_Saleh_Sprint_1.postman_collection.json`
 
 ---
 
 ## 2. Setup and run
 
-**Requirements:** Python 3.11 or newer. Everything else is in `requirements.txt` (Flask, PyJWT, bcrypt, cryptography, requests, python-dotenv).
+**Requirements:** Python 3.11 or newer. Everything else is in `requirements.txt` (Flask, PyJWT, bcrypt, cryptography, requests, python-dotenv, pyotp). The Sprint 2 tools are in `requirements-dev.txt` (PyBuilder, pytest, pytest-cov, coverage, line_profiler, memory_profiler). The Makefiles need GNU make (Windows: `winget install ezwinports.make`), and the containers need Docker Desktop or Docker Engine with the Compose plugin.
 
-### Running the submitted zip (with our data)
+### Running the Sprint 1 submitted zip (with our data)
 
-The zip uploaded to Moodle also contains our database (`database/security.db`) and the keys that read it (`env (rename to .env).txt`). These two files are not on GitHub. To run the zip with our data:
+The Sprint 1 zip uploaded to Moodle also contains our database (`database/security.db`) and the keys that read it (`env (rename to .env).txt`). These two files are not on GitHub. To run the zip with our data:
 
 1. Rename `env (rename to .env).txt` to `.env` in the project root, **before** running `setup_env.py` (`setup_env.py` then leaves it alone).
 2. Create the virtual environment and install the requirements (the `venv` and `pip install` steps below).
@@ -76,10 +95,12 @@ If `setup_env.py` runs before step 1, it creates new keys, and the encrypted fie
 Windows (PowerShell or CMD):
 
 ```powershell
-cd 435L--sprint-1
+git clone https://github.com/reina515/EECE-435L-Final-Project.git
+cd EECE-435L-Final-Project            # or the folder of the extracted zip
 py -m venv venv
 venv\Scripts\activate                 # PowerShell may need: Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
 pip install -r requirements.txt
+pip install -r requirements-dev.txt   # Sprint 2: build, test and profiling tools
 python setup_env.py                   # creates .env with random secrets and asks for your full name
 python database\init_db.py            # creates database\security.db with all tables
 python database\seed.py               # sample users (one per role)
@@ -88,10 +109,12 @@ python database\seed.py               # sample users (one per role)
 macOS / Linux:
 
 ```bash
-cd 435L--sprint-1
+git clone https://github.com/reina515/EECE-435L-Final-Project.git
+cd EECE-435L-Final-Project
 python3 -m venv venv
 source venv/bin/activate
 pip install -r requirements.txt
+pip install -r requirements-dev.txt
 python setup_env.py
 python database/init_db.py
 python database/seed.py
@@ -110,6 +133,39 @@ You can also start a single service in its own terminal, for example `python ass
 Check that everything is up by opening `/health` on each port: http://127.0.0.1:5001/health, then `:5002`, `:5003`, `:5004`, `:5005`, `:5006`, `:5007`, `:5008` and `:5009`.
 
 Always stop the services with Ctrl+C before closing the terminal. Otherwise they keep running in the background and the next start fails because the ports are still in use.
+
+### Run everything with Docker Compose (Sprint 2)
+
+The `.env` file must exist first (`python setup_env.py`). Stop `run_all.py` before starting the containers, because both use the same ports. From the project root:
+
+```bash
+docker compose up --build -d             # build the images and start the stack
+docker compose ps -a                     # volume-init and db-setup: Exited (0); the services: Up
+docker compose logs --tail 20 incident-service
+docker compose stop threat-service       # stop / start one container
+docker compose start threat-service
+docker compose down                      # remove the containers; the volumes and the data stay
+docker compose down -v                   # also delete the volumes (database and log files)
+```
+
+`docker-compose.yml` (project `security-system`) runs:
+
+| Container | Host port | Owner | Notes |
+|-----------|-----------|-------|-------|
+| `volume-init` | – | team | one-off job: gives the two volumes to user 10001, then exits |
+| `db-setup` | – | Hamed Bou Saleh | one-off job: `database/init_db.py` and `database/seed.py` on the volume (the sample accounts below), then exits |
+| `user-service`, `audit-service`, `notification-service` | 5001, 5005, 5008 | Reina Hani | |
+| `asset-service`, `report-service`, `vulnerability-service` | 5002, 5006, 5007 | Hamed Bou Saleh | health check on `/ready` |
+| `incident-service`, `threat-service`, `playbook-service` | 5003, 5004, 5009 | Hayam Itani | |
+| `threat-feed` | 5010 | Hayam Itani | mock outside threat-intelligence feed (Enhancement 1), made-up data |
+
+- The nine service containers run as the non-root user 10001 and start only after `volume-init` and `db-setup` have finished. `threat-feed` has no volume and no `user:` line, so it runs as root.
+- The containers are on the private network `security-network` and call each other by container name (for example `http://user-service:5001`).
+- The SQLite database is on the named volume `security-data` (`/app/data/security.db`) and the service log files are on `security-logs` (`/app/logs`), so both survive `docker compose down`.
+- Secrets are passed at run time from `.env` (`env_file`) and are never built into an image. The `.dockerignore` files (the root one, and `<Dockerfile>.dockerignore` next to the incident, threat, playbook and feed Dockerfiles) keep `.env`, the database, the tests and the virtual environment out of the images.
+- The ports are the same as with `run_all.py`, so the Postman collections work against the containers unchanged.
+
+`docker-compose.reina.yml` runs Reina Hani's three services on their own (Reina Hani's separate Docker demonstration).
 
 ### Sample accounts
 
@@ -134,7 +190,7 @@ python -c "from shared.db import get_db; c = get_db(); c.executemany('INSERT INT
 
 ---
 
-## 3. Testing (Postman and automated tests)
+## 3. Testing (Postman and pytest)
 
 ### Postman
 
@@ -148,16 +204,28 @@ Import the collections from the `postman/` folder (Postman → Import):
 
 Together the collections cover every API with success cases, validation errors (400), missing or invalid token (401), wrong role (403), not found (404) and conflicts (409). Each request in the Assets/Vulnerabilities/Reports collection keeps its real responses as saved examples, so the expected output can be checked without running anything.
 
-### Automated tests
+Sprint 2 collections (same `postman/` folder):
 
-With the Users, Audit Logging and Notification services running:
+| Collection | Services | How to use it |
+|------------|----------|---------------|
+| `Reina Hani- Sprint 2 Service 1 users`, `... Sprint 2 Service 5 Audit Logging`, `... Sprint 2 service 8 notifications` | Users (MFA), Audit Logging, Notifications (provider) | Status codes and the three enhancements of Reina Hani's services. |
+| `Hamed_Bou_Saleh_Sprint_2_Status_Codes` | Assets, Vulnerabilities, Reports | Paste the `SERVICE_API_KEY` from your `.env` into the collection variable and run folder `0 - Setup` first. Set `ENABLE_FAULT_INJECTION=true` in `.env` only for the 500 and 503 requests. |
+| `Sprint2 - HTTP status codes (Hayam Itani)` + environment `Sprint1 local (Hayam Itani)` | Incidents, Threat Intelligence, Playbooks | Folder `0 Setup` first, then 400, 401, 403, 404, 503 (stop the Users service first, or the threat feed for the enrich request) and 500 (a test database made read-only). |
+| `Sprint2 - Enhancements (Hayam Itani)` + environment `Sprint1 local (Hayam Itani)` | Incidents, Threat Intelligence, Playbooks | Folder `0 - Login` first. The feed folders need `threat-feed` (or `python mock_threat_feed/app.py`) on port 5010, the recommendation folders need assets 1 to 3 (see "Test assets" above) and the Vulnerability service, and the workflow-alert folders are meant for limits of 1 minute (`WORKFLOW_UNASSIGNED_MINUTES=1`, `WORKFLOW_STALLED_MINUTES=1`, `WORKFLOW_PENDING_STEP_MINUTES=1`) with at least one minute between the setup folder and the check. |
 
-```bash
-pip install pytest
-python -m pytest tests -v
-```
+The collections can also be run from the command line with Newman, for example `npx newman run "postman\Sprint2 - Enhancements (Hayam Itani).postman_collection.json" -e "postman\Sprint1 local (Hayam Itani).postman_environment.json"`.
 
-There are 32 end-to-end tests covering every endpoint and role of those three services: validation, encryption in the database, the immutability trigger, tamper detection, brute-force alerts and token revocation.
+### Automated tests (pytest, Sprint 2)
+
+Every suite runs on a temporary database, so the tests never change `database/security.db`. Install `requirements-dev.txt` first. Reina Hani's suites also read `.env`, so run `python setup_env.py` once before them.
+
+| Services | Run | Tests |
+|----------|-----|-------|
+| Incident Management, Threat Intelligence, Playbooks (Hayam Itani) | in `incident_service/`, `threat_service/` or `playbook_service/`: `python -m pytest` (or `make test`, `make coverage`) | 121, 134 and 134; coverage 97 %, 97 % and 98 % |
+| Asset, Security Reports, Vulnerability (Hamed Bou Saleh) | in `asset_service/`, `report_service/` or `vulnerability_service/`: `python -m pytest tests` (or `make test`, `make coverage`) | 94, 52 and 77 |
+| Users, Audit Logging, Notifications (Reina Hani) | from the project root: `python -m pytest user_service -v` (and `audit_service`, `notification_service`) | 32, 18 and 18 |
+
+`tests/test_e2e.py` is the Sprint 1 end-to-end test of the Users, Audit Logging and Notification services (32 tests: validation, encryption in the database, the immutability trigger, tamper detection, brute-force alerts and token revocation). It needs those services running and is skipped unless `DATABASE_PATH` points to a test copy of the database that the services also use. It refuses to run on the real `security.db`.
 
 ### Looking at the database
 
@@ -165,7 +233,92 @@ Open `database/security.db` with [DB Browser for SQLite](https://sqlitebrowser.o
 
 ---
 
-## 4. Architecture and service pipeline
+## 4. Build automation (PyBuilder and Makefile)
+
+Every service folder has a PyBuilder descriptor `build.py` and a `Makefile`. Run them from inside the service folder, for example `cd incident_service` then `make help`.
+
+| Target | What it does |
+|--------|--------------|
+| `make help` | lists the targets |
+| `make install` | installs the runtime and development dependencies |
+| `make test` | runs the service's pytest suite |
+| `make coverage` | runs the tests with a coverage report |
+| `make build` | runs `pyb`: installs the dependencies, runs the tests and builds the package |
+| `make package` | builds the distributable package in `target/` |
+| `make run` | starts the service |
+| `make clean` | removes the generated files |
+
+Additions per student:
+
+- **Hayam Itani** (incident, threat, playbook): `make build` runs the PyBuilder lifecycle up to package (with the tests); `make package` also runs publish, which builds the wheel and the source distribution in `target/dist/` and checks them with twine (nothing is uploaded). The wheels include `database/schema.sql`.
+- **Hamed Bou Saleh** (asset, report, vulnerability): `make build` runs flake8 and pytest and builds the sdist and wheel, and `make package` lists them; extra targets `lint`, `docker-build`, `profile-baseline`, `profile`, `compare` and `plans` (EXPLAIN QUERY PLAN before and after the indexes).
+- **Reina Hani** (users, audit, notifications): `make package` creates `target/<service>-2.0.0.zip` with `tools/package_service.py`; extra targets `docker-build` and `docker-run`. On Windows, use Git Bash for `test`, `coverage` and `run`.
+
+---
+
+## 5. Profiling and optimisation
+
+Each student profiled their services with cProfile, line_profiler, memory_profiler and coverage on a repeatable workload, optimised what the profiles showed, and measured again. The before and after results are in the Sprint 2 report.
+
+| Services | Where | Commands |
+|----------|-------|----------|
+| Incident, Threat, Playbook (Hayam Itani) | `profiling/incident`, `profiling/threat`, `profiling/playbook` (run inside the folder) | `python -m cProfile -s time profiler.py`, `python profiler_lineprofiler.py`, `python -m memory_profiler profiler_memoryprofiler.py`, `python -m coverage run -m unittest discover` then `python -m coverage report -m` |
+| Asset, Reports, Vulnerability (Hamed Bou Saleh) | in the service folder | `make profile-baseline`, `make profile`, `make compare`, `make plans` |
+| Users, Audit, Notifications (Reina Hani) | `profiling/` (run from the project root) | `python profiling/profile_cpu.py users 200`, `python profiling/line_profile.py audit 100`, `python -m memory_profiler profiling/profile_memory.py users 150`, `python profiling/optimization_benchmark.py`, `python audit_service/indexing_benchmark.py` |
+
+The profiling scripts run the real service code on a temporary database with synthetic data, never on `database/security.db`.
+
+---
+
+## 6. HTTP status codes
+
+All services share one error layer (`shared/errors.py` and `shared/app_factory.py`), so every error has the same JSON body: `{"status": "error", "message": "..."}`.
+
+| Code | Meaning in this project |
+|------|-------------------------|
+| 400 Bad Request | the input fails validation (unknown field, wrong type, value not allowed, invalid status transition) |
+| 401 Unauthorized | no token, an invalid, expired or revoked token, or a wrong login |
+| 403 Forbidden | a valid token, but the role is not allowed (also logged as `UNAUTHORIZED_ACCESS`) |
+| 404 Not Found | the record does not exist |
+| 409 Conflict | a duplicate, or a record that is still referenced |
+| 429 Too Many Requests | rate limit reached (Hamed Bou Saleh's enhancement), with `Retry-After` |
+| 500 Internal Server Error | an unexpected server-side error; the client only gets a generic message, the details go to the service log |
+| 502 Bad Gateway | the threat feed answered with data that cannot be used (Hayam Itani's Enhancement 1) |
+| 503 Service Unavailable | a service it depends on is down (Users, Asset, Notification service or the threat feed) |
+
+The Postman collections in [section 3](#3-testing-postman-and-pytest) demonstrate each code.
+
+---
+
+## 7. Sprint 2 enhancements
+
+### Hayam Itani
+
+| Enhancement | Service | Endpoints and settings |
+|-------------|---------|------------------------|
+| External Threat-Intelligence Feed | Threat Intelligence | `POST /hayam-itani/threats/{id}/enrich` (Admin, Analyst) asks the feed at `THREAT_FEED_URL` about a stored indicator, converts the answer to the project's format and stores it; `GET /hayam-itani/threats/{id}/enrichment` returns the stored copy. 503 when the feed is down or times out, 502 when its answer is invalid. The mock feed is `mock_threat_feed/` (port 5010, made-up data). |
+| Security Response Recommendation | Security Playbook | `GET /hayam-itani/playbooks/recommendations?incident_id={id}` calculates a remediation priority (P1 to P4) from the incident, its asset and open vulnerabilities, and ranks the matching playbooks. The rules are in `playbook_service/recommendation_rules.json` (another file can be set with `RECOMMENDATION_RULES_PATH`). |
+| Incomplete Workflow Alerts | Incident Management, Security Playbook | `POST /hayam-itani/incidents/workflow-alerts/run` and `GET /hayam-itani/incidents/workflow-alerts` (unassigned incidents, stalled investigations), `POST /hayam-itani/playbooks/workflow-alerts/run` and `GET /hayam-itani/playbooks/workflow-alerts` (response steps left pending). Limits: `WORKFLOW_UNASSIGNED_MINUTES`, `WORKFLOW_STALLED_MINUTES`, `WORKFLOW_PENDING_STEP_MINUTES`; optional automatic check every `WORKFLOW_CHECK_EVERY_MINUTES` (0 = off). Each item is alerted once. |
+
+### Hamed Bou Saleh
+
+| Enhancement | Services | Endpoints and settings |
+|-------------|----------|------------------------|
+| Health and readiness checks | Asset, Reports, Vulnerability | `GET /health` (the process is up) and `GET /ready` (200, or 503 when a required dependency is down) |
+| Rate limiting | Reports, search routes | sliding window per user, `RATE_LIMIT_REPORTS` and `RATE_LIMIT_SEARCH` in `.env`; answers 429 with `Retry-After` |
+| Circuit breaker | Asset → Users, Vulnerability → Asset | state at `GET /circuit`; `CB_FAILURE_THRESHOLD` and `CB_RECOVERY_SECONDS` in `.env` |
+
+### Reina Hani
+
+| Enhancement | Service | Endpoints and settings |
+|-------------|---------|------------------------|
+| Multi-factor authentication (TOTP) | Users | `POST /Reina_Hani/users/mfa/setup`, `POST /Reina_Hani/users/mfa/verify`, `POST /Reina_Hani/users/mfa/login`, `GET /Reina_Hani/users/mfa/status`, `DELETE /Reina_Hani/users/mfa`. With MFA on, the login returns a short `mfa_session` instead of a token. Users without MFA log in as in Sprint 1. |
+| Third-party notification provider | Notifications | `POST /Reina_Hani/notifications/{id}/dispatch`, `GET /Reina_Hani/notifications/{id}/deliveries`; provider chosen with `NOTIFICATION_PROVIDER` (`mock` by default, `console` or `smtp` with the `SMTP_*` settings) |
+| Database indexing | Audit Logging | indexes on the columns used by `/logs/search` in `database/schema.sql`; `python audit_service/indexing_benchmark.py` compares the queries before and after on 50,000 rows |
+
+---
+
+## 8. Architecture and service pipeline
 
 Every service has the same layers:
 
@@ -225,7 +378,7 @@ Service-to-service calls carry an `X-Service-Key` header, which is compared in c
 
 ---
 
-## 5. API reference and permissions
+## 9. API reference and permissions
 
 Every protected route uses `@require_permission(...)`, which checks the role against `shared/permissions.py` (permission → role → scope `all` or `own`). A rejected attempt returns `403 {"status":"error","message":"User does not have permission to perform this operation"}` and is stored as an `UNAUTHORIZED_ACCESS` log (Warning). A request with no, invalid or expired token returns 401 and is stored as `UNAUTHENTICATED_ACCESS`.
 
@@ -343,7 +496,7 @@ Skipping a step (for example `Open` to `Resolved`) returns `400 Invalid status t
 
 ---
 
-## 6. What each service does
+## 10. What each service does
 
 ### Users and Identity Management (Reina Hani)
 
@@ -410,7 +563,7 @@ Every severity and status is always listed, even when its count is 0, so the rep
 
 ---
 
-## 7. Security measures (Lab 2)
+## 11. Security measures (Lab 2)
 
 | Lab 2 item | Implementation |
 |------------|----------------|
@@ -436,10 +589,10 @@ Extra protections:
 
 ---
 
-## 8. Project structure
+## 12. Project structure
 
 ```
-435L--sprint-1/
+EECE-435L-Final-Project/
 ├── shared/                     code used by all services
 │   ├── config.py               settings and secrets from .env, ports, URLs and route prefixes of every service
 │   ├── db.py                   SQLite connection (foreign keys ON), schema creation, chmod 600
@@ -451,39 +604,54 @@ Extra protections:
 │   ├── service_client.py       HTTP client for service-to-service calls (X-Service-Key)
 │   ├── audit_client.py         log_event(...)  -> POST /Reina_Hani/logs
 │   ├── notification_client.py  notify(...)     -> POST /Reina_Hani/notifications
-│   └── user_client.py          get_user(...)   -> GET /Reina_Hani/internal/users/{id}
+│   ├── user_client.py          get_user(...)   -> GET /Reina_Hani/internal/users/{id}
+│   ├── hardening.py, ratelimit.py, circuit_breaker.py   Sprint 2: /ready, rate limiting, circuit breaker (Hamed Bou Saleh)
+│   └── concurrency.py, workflow_alerts.py               Sprint 2: parallel service calls, workflow alerts (Hayam Itani)
 ├── user_service/               Service 1 (Reina Hani)
 ├── asset_service/              Service 2 (Hamed Bou Saleh): app, routes, repository, models, validators
 ├── incident_service/           Service 3 (Hayam Itani)
-├── threat_service/             Service 4 (Hayam Itani)
-├── audit_service/              Service 5 (Reina Hani)
+├── threat_service/             Service 4 (Hayam Itani), Sprint 2: feed_client.py
+├── audit_service/              Service 5 (Reina Hani), Sprint 2: indexing_benchmark.py
 ├── report_service/             Service 6 (Hamed Bou Saleh): app, routes, repository
 ├── vulnerability_service/      Service 7 (Hamed Bou Saleh): app, routes, repository, models, validators, asset_client
-├── notification_service/       Service 8 (Reina Hani)
-├── playbook_service/           Service 9 (Hayam Itani)
+├── notification_service/       Service 8 (Reina Hani), Sprint 2: providers.py, deliveries.py
+├── playbook_service/           Service 9 (Hayam Itani), Sprint 2: recommender.py, recommendation_rules.json
+│                               Sprint 2, in every service folder: build.py, Makefile, Dockerfile, tests/
+├── mock_threat_feed/           Sprint 2: mock outside threat-intelligence feed (port 5010) and its Dockerfile
 ├── database/                   schema.sql (all tables + immutability trigger), init_db.py, seed.py
-├── postman/                    Postman collections and environment
-├── tests/test_e2e.py           automated end-to-end tests
-├── docs/                       API documentation
+├── postman/                    Postman collections and environment (Sprint 1 and Sprint 2)
+├── tests/test_e2e.py           Sprint 1 end-to-end tests (only on a test copy of the database)
+├── conftest.py                 pytest setup of Reina Hani's suites (temporary database, users and tokens per role)
+├── testkit/                    pytest setup of Hayam Itani's suites (temporary database, fixtures, fakes)
+├── sprint2_testkit/            pytest setup of Hamed Bou Saleh's suites
+├── profiling/                  profiling scripts and before/after results
+├── tools/                      Reina Hani's helpers (packaging, 500 demo, database check, demo users)
+├── docs/                       API documentation, Sprint 2 notes, evidence screenshots (docs/screenshots)
+├── docker-compose.yml          Sprint 2: the whole system in Docker
+├── docker-compose.reina.yml    Sprint 2: Reina Hani's three services only
+├── Dockerfile.base             Sprint 2: image of the db-setup job
+├── .dockerignore, .env.example
 ├── run_all.py                  starts all 9 services
 ├── setup_env.py                generates .env with random secrets
 ├── backup_db.py, generate_cert.py
-└── requirements.txt, .gitignore
+└── requirements.txt, requirements-dev.txt, .gitignore
 ```
 
 ---
 
-## 9. Contributors and workflow
+## 13. Contributors and workflow
 
 | Student | Services | Base path | Postman | Docs |
 |---------|----------|-----------|---------|------|
 | Reina Hani | 1 Users and Identity, 5 Security Audit Logging, 8 Notifications and Alerts | `/Reina_Hani` | 3 collections (80 requests) | `docs/API_DOCUMENTATION.md` |
 | Hayam Itani | 3 Incident Management, 4 Threat Intelligence, 9 Playbooks and Response | `/hayam-itani` | 1 collection + environment (135 requests) | `docs/API_DOCUMENTATION_Incidents_Threats_Playbooks.md` |
-| Hamed Bou Saleh | 2 Asset Management, 6 Security Reports, 7 Vulnerability Management | `/Hamed_Bou_Saleh` | 1 collection (19 requests, 58 saved examples) | Section 5 of this README |
+| Hamed Bou Saleh | 2 Asset Management, 6 Security Reports, 7 Vulnerability Management | `/Hamed_Bou_Saleh` | 1 collection (19 requests, 58 saved examples) | Section 9 of this README |
 
 Shared work: the `shared/` package, the database schema and the security layer were set up first and are used by all 9 services. Each student registered their own permissions in `shared/permissions.py` and their own ports and route prefix in `shared/config.py`.
 
-**Git workflow:** each student developed on their own branch (`reina-services`, `hayam-services`, `hamed-services`) and merged into `main` through pull requests. Commit messages describe the service and change, so the history shows who built what.
+**Git workflow (Sprint 1):** each student developed on their own branch (`reina-services`, `hayam-services`, `hamed-services`) and merged into `main` through pull requests. Commit messages describe the service and change, so the history shows who built what.
+
+**Git workflow (Sprint 2):** the final Sprint 1 code stays on `main` and is marked with the tag `sprint1-final`. Sprint 2 lives on the branch `sprint2`, created from that tag. Each student worked on a personal branch (`hayam-sprint2`, `hamed-sprint2`, `reina-sprint2`) with separate commits for each step, and merged it into `sprint2` through a pull request (#2, #3 and #4) with "Create a merge commit", so every individual commit stays in the history. All test suites were run again on `sprint2` after the merges.
 
 **For teammates adding code**
 
@@ -497,7 +665,7 @@ Shared work: the `shared/` package, the database schema and the security layer w
 
 ---
 
-## 10. Citations and credits
+## 14. Citations and credits
 
 Libraries used (versions pinned in `requirements.txt`):
 
@@ -507,13 +675,25 @@ Libraries used (versions pinned in `requirements.txt`):
 - [cryptography (Fernet)](https://cryptography.io/en/latest/fernet/): field encryption
 - [requests](https://requests.readthedocs.io/): service-to-service HTTP calls
 - [python-dotenv](https://pypi.org/project/python-dotenv/): loading secrets from `.env`
-- Python standard library: `sqlite3`, `ipaddress`, `hmac`, `hashlib`, `logging`
+- [PyOTP](https://github.com/pyauth/pyotp): time-based one-time passwords for MFA (Sprint 2)
+- Python standard library: `sqlite3`, `ipaddress`, `hmac`, `hashlib`, `logging`, `concurrent.futures`
+
+Sprint 2 tools (the Python ones are pinned in `requirements-dev.txt`):
+
+- [PyBuilder](https://pybuilder.io/) and [GNU make](https://www.gnu.org/software/make/manual/): build automation
+- [pytest](https://docs.pytest.org/), [pytest-cov](https://pytest-cov.readthedocs.io/) and [coverage.py](https://coverage.readthedocs.io/): tests and coverage
+- [cProfile](https://docs.python.org/3/library/profile.html), [line_profiler](https://github.com/pyutils/line_profiler) and [memory_profiler](https://github.com/pythonprofilers/memory_profiler): profiling
+- [Docker and Docker Compose](https://docs.docker.com/): containers
+- [Postman](https://learning.postman.com/docs/) and [Newman](https://github.com/postmanlabs/newman): API requests from the command line
 
 References:
 
 - EECE 435L Final Project specification (services, roles and required endpoints)
-- EECE 435L Lab 2 secure-coding recommendations (section 7)
+- EECE 435L Lab 2 secure-coding recommendations (section 11)
 - [CVE identifier format](https://www.cve.org/About/Process) and [CVSS v3.1 specification](https://www.first.org/cvss/v3.1/specification-document) for vulnerability validation
 - [SQLite online backup API](https://www.sqlite.org/backup.html) for `backup_db.py`
 
-Evidence: the Postman collections keep real responses for every case as saved examples, and the Sprint 1 report contains the Postman and database screenshots for each endpoint.
+- EECE 435L Final Project Sprint II brief (requirements 1 to 6 and the professional enhancements)
+- [RFC 9110, HTTP Semantics](https://www.rfc-editor.org/rfc/rfc9110) for the status codes, and [RFC 6238](https://www.rfc-editor.org/rfc/rfc6238) for TOTP
+
+Evidence: the Postman collections keep real responses for every case as saved examples. The Sprint 1 report contains the Postman and database screenshots for each endpoint, and the Sprint 2 report contains the screenshots and results of every Sprint 2 requirement and enhancement for each student.
