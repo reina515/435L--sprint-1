@@ -2,7 +2,7 @@
 	"info": {
 		"_postman_id": "804f7af6-c19c-479a-96ab-2129829477a8",
 		"name": "Sprint2 - HTTP status codes (Hayam Itani)",
-		"description": "**Student:** Hayam Itani\n\nSprint 2 - HTTP status codes for Incident Management (3), Threat Intelligence (4) and Security Playbook (9): 400, 401, 403, 404, 503 and 500, one request per service for each code.\n\n**Before running:**\n1. Start the services on a fresh database (`database/seed.py`) with the test assets added (see the README).\n2. Select the environment **Sprint1 local (Hayam Itani)**.\n3. Run folders 0 to 4 in order.\n4. Stop only the Users service, then run folder 5 (503).\n5. Make the database file read-only, then run folder 6 (500). Make it writable again afterwards.\n\nEach request has a description, a status-code test and a saved example response.",
+		"description": "**Student:** Hayam Itani\n\nSprint 2 - HTTP status codes for Incident Management (3), Threat Intelligence (4) and Security Playbook (9): 400, 401, 403, 404, 503 and 500, one request per service for each code.\n\n**Before running:**\n1. Start the services and the mock threat feed (`mock_threat_feed/app.py`) on a fresh database (`database/seed.py`) with the test assets added (see the README).\n2. Select the environment **Sprint1 local (Hayam Itani)**.\n3. Run folders 0 to 4 in order.\n4. Stop the Users service and the mock threat feed (port 5010), then run folder 5 (503).\n5. Make the database file read-only, then run folder 6 (500). Make it writable again afterwards.\n\nEach request has a description, a status-code test and a saved example response.",
 		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
 	},
 	"item": [
@@ -1804,8 +1804,8 @@
 			]
 		},
 		{
-			"name": "5 - 503 Service Unavailable (Users service stopped)",
-			"description": "**Student:** Hayam Itani\n\nStop ONLY the Users service before running this folder. Requests that must check a user with the Users service answer 503 instead of failing.",
+			"name": "5 - 503 Service Unavailable (Users service and threat feed stopped)",
+			"description": "**Student:** Hayam Itani\n\nStop the Users service and the mock threat feed before running this folder. Requests that need one of them answer 503 with a clear message instead of failing.",
 			"item": [
 				{
 					"name": "Incident - assign while the Users service is down",
@@ -1894,7 +1894,7 @@
 								},
 								{
 									"key": "Date",
-									"value": "Thu, 03 Dec 2026 20:03:08 GMT"
+									"value": "Fri, 04 Dec 2026 11:30:16 GMT"
 								},
 								{
 									"key": "Content-Type",
@@ -2021,7 +2021,7 @@
 								},
 								{
 									"key": "Date",
-									"value": "Thu, 03 Dec 2026 20:03:10 GMT"
+									"value": "Fri, 04 Dec 2026 11:30:18 GMT"
 								},
 								{
 									"key": "Content-Type",
@@ -2071,7 +2071,10 @@
 								"exec": [
 									"pm.test(\"Status code is 201 Created\", function () {",
 									"    pm.response.to.have.status(201);",
-									"});"
+									"});",
+									"if (pm.response.code === 201) {",
+									"    pm.environment.set(\"threat_id\", pm.response.json().data.threat_id);",
+									"}"
 								]
 							}
 						}
@@ -2088,7 +2091,7 @@
 								"threats"
 							]
 						},
-						"description": "**Student:** Hayam Itani\n\nThe Threat Intelligence service does not answer 503: it only needs the Users service to alert the analysts, which is best-effort, so the indicator is still saved (201) and the alert is skipped.\n\n**Expected:** `201 Created`",
+						"description": "**Student:** Hayam Itani\n\nAdding an indicator does not need the Users service: it is only used to alert the analysts, which is best-effort, so the indicator is still saved (201) and the alert is skipped. The next request uses this indicator to show the Threat Intelligence service's 503.\n\n**Expected:** `201 Created`",
 						"auth": {
 							"type": "bearer",
 							"bearer": [
@@ -2144,7 +2147,7 @@
 								},
 								{
 									"key": "Date",
-									"value": "Thu, 03 Dec 2026 20:03:12 GMT"
+									"value": "Fri, 04 Dec 2026 11:30:21 GMT"
 								},
 								{
 									"key": "Content-Type",
@@ -2180,7 +2183,116 @@
 								}
 							],
 							"cookie": [],
-							"body": "{\n    \"status\": \"success\",\n    \"message\": \"Threat indicator added successfully\",\n    \"data\": {\n        \"threat_id\": 1,\n        \"threat_type\": \"IP Address\",\n        \"threat_value\": \"203.0.113.77\",\n        \"description\": \"Source of repeated failed logins\",\n        \"severity\": \"High\",\n        \"source\": \"Internal SOC\",\n        \"date_added\": \"2026-12-03 20:03:10\"\n    }\n}"
+							"body": "{\n    \"status\": \"success\",\n    \"message\": \"Threat indicator added successfully\",\n    \"data\": {\n        \"threat_id\": 1,\n        \"threat_type\": \"IP Address\",\n        \"threat_value\": \"203.0.113.77\",\n        \"description\": \"Source of repeated failed logins\",\n        \"severity\": \"High\",\n        \"source\": \"Internal SOC\",\n        \"date_added\": \"2026-12-04 11:30:18\"\n    }\n}"
+						}
+					]
+				},
+				{
+					"name": "Threat - enrich while the threat feed is stopped",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 503 Service Unavailable\", function () {",
+									"    pm.response.to.have.status(503);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "{{threats_url}}/threats/{{threat_id}}/enrich",
+							"host": [
+								"{{threats_url}}"
+							],
+							"path": [
+								"threats",
+								"{{threat_id}}",
+								"enrich"
+							]
+						},
+						"description": "**Student:** Hayam Itani\n\nEnriching an indicator asks the outside threat-intelligence feed (the mock feed on port 5010). With the feed stopped the service answers 503 with a clear message, keeps the stored indicator unchanged and records the failure in the audit log.\n\n**Expected:** `503 Service Unavailable`",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{token_admin}}",
+									"type": "string"
+								}
+							]
+						}
+					},
+					"response": [
+						{
+							"name": "Threat - enrich while the threat feed is stopped",
+							"originalRequest": {
+								"method": "POST",
+								"header": [],
+								"url": {
+									"raw": "{{threats_url}}/threats/{{threat_id}}/enrich",
+									"host": [
+										"{{threats_url}}"
+									],
+									"path": [
+										"threats",
+										"{{threat_id}}",
+										"enrich"
+									]
+								}
+							},
+							"status": "SERVICE UNAVAILABLE",
+							"code": 503,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Server",
+									"value": "Werkzeug/3.1.9 Python/3.11.9"
+								},
+								{
+									"key": "Date",
+									"value": "Fri, 04 Dec 2026 11:30:23 GMT"
+								},
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								},
+								{
+									"key": "Content-Length",
+									"value": "126"
+								},
+								{
+									"key": "X-Student-Name",
+									"value": "Hayam Itani"
+								},
+								{
+									"key": "X-Service-Name",
+									"value": "Threat Intelligence Service"
+								},
+								{
+									"key": "X-Content-Type-Options",
+									"value": "nosniff"
+								},
+								{
+									"key": "X-Frame-Options",
+									"value": "DENY"
+								},
+								{
+									"key": "Cache-Control",
+									"value": "no-store"
+								},
+								{
+									"key": "Connection",
+									"value": "close"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"status\": \"error\",\n    \"message\": \"Threat-intelligence feed MockIntel is unavailable: the feed cannot be reached. Try again later\"\n}"
 						}
 					]
 				}
