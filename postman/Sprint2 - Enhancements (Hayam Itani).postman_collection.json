@@ -1,0 +1,2688 @@
+{
+	"info": {
+		"_postman_id": "19885f44-9efb-4243-802d-8151f2bc9868",
+		"name": "Sprint2 - Enhancements (Hayam Itani)",
+		"description": "**Student:** Hayam Itani\n\nSprint 2 - professional enhancements for Incident Management (3), Threat Intelligence (4) and Security Playbook (9).\n\n**1. External Threat-Intelligence Feed** (Threat Intelligence service): folders 1.x.\n\n**Before running:**\n1. Start all services with `python run_all.py` (it also starts the mock feed on port 5010) on a fresh database (`database/seed.py`) with the test assets added (see the README).\n2. Select the environment **Sprint1 local (Hayam Itani)**.\n3. Run folder 0, then the folders of each enhancement in order. Stop the mock feed before folder 1.2.\n\nEach request has a description, a status-code test and a saved example response.",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"item": [
+		{
+			"name": "0 - Login",
+			"description": "**Student:** Hayam Itani\n\nLogs in with the seeded accounts and saves their tokens.",
+			"item": [
+				{
+					"name": "Login as admin",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 200 OK\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"if (pm.response.code === 200) {",
+									"    const data = pm.response.json().data;",
+									"    pm.environment.set(\"token_admin\", data.token);",
+									"    pm.environment.set(\"admin_id\", data.user.user_id);",
+									"}"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\"username\": \"admin\", \"password\": \"Admin@12345\"}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{users_url}}/users/login",
+							"host": [
+								"{{users_url}}"
+							],
+							"path": [
+								"users",
+								"login"
+							]
+						},
+						"auth": {
+							"type": "noauth"
+						},
+						"description": "**Student:** Hayam Itani\n\nLogs in as the seeded **admin** account on the Users service (built by Reina) and saves `token_admin` and `admin_id` in the environment for the requests below.\n\n**Expected:** `200 OK`"
+					},
+					"response": []
+				},
+				{
+					"name": "Login as analyst",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 200 OK\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"if (pm.response.code === 200) {",
+									"    const data = pm.response.json().data;",
+									"    pm.environment.set(\"token_analyst\", data.token);",
+									"    pm.environment.set(\"analyst_id\", data.user.user_id);",
+									"}"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\"username\": \"analyst\", \"password\": \"Analyst@12345\"}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{users_url}}/users/login",
+							"host": [
+								"{{users_url}}"
+							],
+							"path": [
+								"users",
+								"login"
+							]
+						},
+						"auth": {
+							"type": "noauth"
+						},
+						"description": "**Student:** Hayam Itani\n\nLogs in as the seeded **analyst** account on the Users service (built by Reina) and saves `token_analyst` and `analyst_id` in the environment for the requests below.\n\n**Expected:** `200 OK`"
+					},
+					"response": []
+				},
+				{
+					"name": "Login as employee",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 200 OK\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"if (pm.response.code === 200) {",
+									"    const data = pm.response.json().data;",
+									"    pm.environment.set(\"token_employee\", data.token);",
+									"    pm.environment.set(\"employee_id\", data.user.user_id);",
+									"}"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\"username\": \"employee\", \"password\": \"Employee@12345\"}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{users_url}}/users/login",
+							"host": [
+								"{{users_url}}"
+							],
+							"path": [
+								"users",
+								"login"
+							]
+						},
+						"auth": {
+							"type": "noauth"
+						},
+						"description": "**Student:** Hayam Itani\n\nLogs in as the seeded **employee** account on the Users service (built by Reina) and saves `token_employee` and `employee_id` in the environment for the requests below.\n\n**Expected:** `200 OK`"
+					},
+					"response": []
+				},
+				{
+					"name": "Login as auditor",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 200 OK\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"if (pm.response.code === 200) {",
+									"    const data = pm.response.json().data;",
+									"    pm.environment.set(\"token_auditor\", data.token);",
+									"    pm.environment.set(\"auditor_id\", data.user.user_id);",
+									"}"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\"username\": \"auditor\", \"password\": \"Auditor@12345\"}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{users_url}}/users/login",
+							"host": [
+								"{{users_url}}"
+							],
+							"path": [
+								"users",
+								"login"
+							]
+						},
+						"auth": {
+							"type": "noauth"
+						},
+						"description": "**Student:** Hayam Itani\n\nLogs in as the seeded **auditor** account on the Users service (built by Reina) and saves `token_auditor` and `auditor_id` in the environment for the requests below.\n\n**Expected:** `200 OK`"
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "1.0 Threat feed - setup",
+			"description": "**Student:** Hayam Itani\n\nAdds the indicators the feed requests use. The mock feed (`python mock_threat_feed/app.py`, port 5010) has made-up data for some of them.",
+			"item": [
+				{
+					"name": "Add IP Address 203.0.113.66",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 201 Created\", function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"if (pm.response.code === 201) {",
+									"    pm.environment.set(\"feed_ip_id\", pm.response.json().data.threat_id);",
+									"}"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "{{threats_url}}/threats",
+							"host": [
+								"{{threats_url}}"
+							],
+							"path": [
+								"threats"
+							]
+						},
+						"description": "**Student:** Hayam Itani\n\nAdds the indicator used by the feed requests (203.0.113.66).\n\n**Expected:** `201 Created`",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{token_admin}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\"threat_type\": \"IP Address\", \"threat_value\": \"203.0.113.66\", \"description\": \"Repeated SSH login attempts on the mail server\", \"severity\": \"Medium\", \"source\": \"Internal SOC\"}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": [
+						{
+							"name": "Add IP Address 203.0.113.66",
+							"originalRequest": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\"threat_type\": \"IP Address\", \"threat_value\": \"203.0.113.66\", \"description\": \"Repeated SSH login attempts on the mail server\", \"severity\": \"Medium\", \"source\": \"Internal SOC\"}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{threats_url}}/threats",
+									"host": [
+										"{{threats_url}}"
+									],
+									"path": [
+										"threats"
+									]
+								}
+							},
+							"status": "CREATED",
+							"code": 201,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Server",
+									"value": "Werkzeug/3.1.9 Python/3.11.9"
+								},
+								{
+									"key": "Date",
+									"value": "Fri, 04 Dec 2026 09:33:56 GMT"
+								},
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								},
+								{
+									"key": "Content-Length",
+									"value": "291"
+								},
+								{
+									"key": "X-Student-Name",
+									"value": "Hayam Itani"
+								},
+								{
+									"key": "X-Service-Name",
+									"value": "Threat Intelligence Service"
+								},
+								{
+									"key": "X-Content-Type-Options",
+									"value": "nosniff"
+								},
+								{
+									"key": "X-Frame-Options",
+									"value": "DENY"
+								},
+								{
+									"key": "Cache-Control",
+									"value": "no-store"
+								},
+								{
+									"key": "Connection",
+									"value": "close"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"status\": \"success\",\n    \"message\": \"Threat indicator added successfully\",\n    \"data\": {\n        \"threat_id\": 1,\n        \"threat_type\": \"IP Address\",\n        \"threat_value\": \"203.0.113.66\",\n        \"description\": \"Repeated SSH login attempts on the mail server\",\n        \"severity\": \"Medium\",\n        \"source\": \"Internal SOC\",\n        \"date_added\": \"2026-12-04 09:33:56\"\n    }\n}"
+						}
+					]
+				},
+				{
+					"name": "Add File Hash 44d88612fea8a8f36de82e1278abb02f",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 201 Created\", function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"if (pm.response.code === 201) {",
+									"    pm.environment.set(\"feed_hash_id\", pm.response.json().data.threat_id);",
+									"}"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "{{threats_url}}/threats",
+							"host": [
+								"{{threats_url}}"
+							],
+							"path": [
+								"threats"
+							]
+						},
+						"description": "**Student:** Hayam Itani\n\nAdds the indicator used by the feed requests (44d88612fea8a8f36de82e1278abb02f).\n\n**Expected:** `201 Created`",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{token_admin}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\"threat_type\": \"File Hash\", \"threat_value\": \"44d88612fea8a8f36de82e1278abb02f\", \"description\": \"Attachment flagged by the mail filter\", \"severity\": \"Medium\", \"source\": \"Internal SOC\"}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": [
+						{
+							"name": "Add File Hash 44d88612fea8a8f36de82e1278abb02f",
+							"originalRequest": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\"threat_type\": \"File Hash\", \"threat_value\": \"44d88612fea8a8f36de82e1278abb02f\", \"description\": \"Attachment flagged by the mail filter\", \"severity\": \"Medium\", \"source\": \"Internal SOC\"}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{threats_url}}/threats",
+									"host": [
+										"{{threats_url}}"
+									],
+									"path": [
+										"threats"
+									]
+								}
+							},
+							"status": "CREATED",
+							"code": 201,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Server",
+									"value": "Werkzeug/3.1.9 Python/3.11.9"
+								},
+								{
+									"key": "Date",
+									"value": "Fri, 04 Dec 2026 09:33:56 GMT"
+								},
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								},
+								{
+									"key": "Content-Length",
+									"value": "301"
+								},
+								{
+									"key": "X-Student-Name",
+									"value": "Hayam Itani"
+								},
+								{
+									"key": "X-Service-Name",
+									"value": "Threat Intelligence Service"
+								},
+								{
+									"key": "X-Content-Type-Options",
+									"value": "nosniff"
+								},
+								{
+									"key": "X-Frame-Options",
+									"value": "DENY"
+								},
+								{
+									"key": "Cache-Control",
+									"value": "no-store"
+								},
+								{
+									"key": "Connection",
+									"value": "close"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"status\": \"success\",\n    \"message\": \"Threat indicator added successfully\",\n    \"data\": {\n        \"threat_id\": 2,\n        \"threat_type\": \"File Hash\",\n        \"threat_value\": \"44d88612fea8a8f36de82e1278abb02f\",\n        \"description\": \"Attachment flagged by the mail filter\",\n        \"severity\": \"Medium\",\n        \"source\": \"Internal SOC\",\n        \"date_added\": \"2026-12-04 09:33:56\"\n    }\n}"
+						}
+					]
+				},
+				{
+					"name": "Add Domain partly-bad.example",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 201 Created\", function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"if (pm.response.code === 201) {",
+									"    pm.environment.set(\"feed_partly_id\", pm.response.json().data.threat_id);",
+									"}"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "{{threats_url}}/threats",
+							"host": [
+								"{{threats_url}}"
+							],
+							"path": [
+								"threats"
+							]
+						},
+						"description": "**Student:** Hayam Itani\n\nAdds the indicator used by the feed requests (partly-bad.example).\n\n**Expected:** `201 Created`",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{token_admin}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\"threat_type\": \"Domain\", \"threat_value\": \"partly-bad.example\", \"description\": \"Domain in a suspicious email link\", \"severity\": \"Medium\", \"source\": \"Internal SOC\"}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": [
+						{
+							"name": "Add Domain partly-bad.example",
+							"originalRequest": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\"threat_type\": \"Domain\", \"threat_value\": \"partly-bad.example\", \"description\": \"Domain in a suspicious email link\", \"severity\": \"Medium\", \"source\": \"Internal SOC\"}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{threats_url}}/threats",
+									"host": [
+										"{{threats_url}}"
+									],
+									"path": [
+										"threats"
+									]
+								}
+							},
+							"status": "CREATED",
+							"code": 201,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Server",
+									"value": "Werkzeug/3.1.9 Python/3.11.9"
+								},
+								{
+									"key": "Date",
+									"value": "Fri, 04 Dec 2026 09:33:56 GMT"
+								},
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								},
+								{
+									"key": "Content-Length",
+									"value": "280"
+								},
+								{
+									"key": "X-Student-Name",
+									"value": "Hayam Itani"
+								},
+								{
+									"key": "X-Service-Name",
+									"value": "Threat Intelligence Service"
+								},
+								{
+									"key": "X-Content-Type-Options",
+									"value": "nosniff"
+								},
+								{
+									"key": "X-Frame-Options",
+									"value": "DENY"
+								},
+								{
+									"key": "Cache-Control",
+									"value": "no-store"
+								},
+								{
+									"key": "Connection",
+									"value": "close"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"status\": \"success\",\n    \"message\": \"Threat indicator added successfully\",\n    \"data\": {\n        \"threat_id\": 3,\n        \"threat_type\": \"Domain\",\n        \"threat_value\": \"partly-bad.example\",\n        \"description\": \"Domain in a suspicious email link\",\n        \"severity\": \"Medium\",\n        \"source\": \"Internal SOC\",\n        \"date_added\": \"2026-12-04 09:33:56\"\n    }\n}"
+						}
+					]
+				},
+				{
+					"name": "Add Domain unknown-site.example",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 201 Created\", function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"if (pm.response.code === 201) {",
+									"    pm.environment.set(\"feed_unknown_id\", pm.response.json().data.threat_id);",
+									"}"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "{{threats_url}}/threats",
+							"host": [
+								"{{threats_url}}"
+							],
+							"path": [
+								"threats"
+							]
+						},
+						"description": "**Student:** Hayam Itani\n\nAdds the indicator used by the feed requests (unknown-site.example).\n\n**Expected:** `201 Created`",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{token_admin}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\"threat_type\": \"Domain\", \"threat_value\": \"unknown-site.example\", \"description\": \"Domain seen once in proxy logs\", \"severity\": \"Medium\", \"source\": \"Internal SOC\"}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": [
+						{
+							"name": "Add Domain unknown-site.example",
+							"originalRequest": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\"threat_type\": \"Domain\", \"threat_value\": \"unknown-site.example\", \"description\": \"Domain seen once in proxy logs\", \"severity\": \"Medium\", \"source\": \"Internal SOC\"}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{threats_url}}/threats",
+									"host": [
+										"{{threats_url}}"
+									],
+									"path": [
+										"threats"
+									]
+								}
+							},
+							"status": "CREATED",
+							"code": 201,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Server",
+									"value": "Werkzeug/3.1.9 Python/3.11.9"
+								},
+								{
+									"key": "Date",
+									"value": "Fri, 04 Dec 2026 09:33:56 GMT"
+								},
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								},
+								{
+									"key": "Content-Length",
+									"value": "279"
+								},
+								{
+									"key": "X-Student-Name",
+									"value": "Hayam Itani"
+								},
+								{
+									"key": "X-Service-Name",
+									"value": "Threat Intelligence Service"
+								},
+								{
+									"key": "X-Content-Type-Options",
+									"value": "nosniff"
+								},
+								{
+									"key": "X-Frame-Options",
+									"value": "DENY"
+								},
+								{
+									"key": "Cache-Control",
+									"value": "no-store"
+								},
+								{
+									"key": "Connection",
+									"value": "close"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"status\": \"success\",\n    \"message\": \"Threat indicator added successfully\",\n    \"data\": {\n        \"threat_id\": 4,\n        \"threat_type\": \"Domain\",\n        \"threat_value\": \"unknown-site.example\",\n        \"description\": \"Domain seen once in proxy logs\",\n        \"severity\": \"Medium\",\n        \"source\": \"Internal SOC\",\n        \"date_added\": \"2026-12-04 09:33:56\"\n    }\n}"
+						}
+					]
+				},
+				{
+					"name": "Add Domain broken-feed.example",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 201 Created\", function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"if (pm.response.code === 201) {",
+									"    pm.environment.set(\"feed_broken_id\", pm.response.json().data.threat_id);",
+									"}"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "{{threats_url}}/threats",
+							"host": [
+								"{{threats_url}}"
+							],
+							"path": [
+								"threats"
+							]
+						},
+						"description": "**Student:** Hayam Itani\n\nAdds the indicator used by the feed requests (broken-feed.example).\n\n**Expected:** `201 Created`",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{token_admin}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\"threat_type\": \"Domain\", \"threat_value\": \"broken-feed.example\", \"description\": \"Domain reported by a user\", \"severity\": \"Medium\", \"source\": \"Internal SOC\"}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": [
+						{
+							"name": "Add Domain broken-feed.example",
+							"originalRequest": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\"threat_type\": \"Domain\", \"threat_value\": \"broken-feed.example\", \"description\": \"Domain reported by a user\", \"severity\": \"Medium\", \"source\": \"Internal SOC\"}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{threats_url}}/threats",
+									"host": [
+										"{{threats_url}}"
+									],
+									"path": [
+										"threats"
+									]
+								}
+							},
+							"status": "CREATED",
+							"code": 201,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Server",
+									"value": "Werkzeug/3.1.9 Python/3.11.9"
+								},
+								{
+									"key": "Date",
+									"value": "Fri, 04 Dec 2026 09:33:56 GMT"
+								},
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								},
+								{
+									"key": "Content-Length",
+									"value": "273"
+								},
+								{
+									"key": "X-Student-Name",
+									"value": "Hayam Itani"
+								},
+								{
+									"key": "X-Service-Name",
+									"value": "Threat Intelligence Service"
+								},
+								{
+									"key": "X-Content-Type-Options",
+									"value": "nosniff"
+								},
+								{
+									"key": "X-Frame-Options",
+									"value": "DENY"
+								},
+								{
+									"key": "Cache-Control",
+									"value": "no-store"
+								},
+								{
+									"key": "Connection",
+									"value": "close"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"status\": \"success\",\n    \"message\": \"Threat indicator added successfully\",\n    \"data\": {\n        \"threat_id\": 5,\n        \"threat_type\": \"Domain\",\n        \"threat_value\": \"broken-feed.example\",\n        \"description\": \"Domain reported by a user\",\n        \"severity\": \"Medium\",\n        \"source\": \"Internal SOC\",\n        \"date_added\": \"2026-12-04 09:33:56\"\n    }\n}"
+						}
+					]
+				},
+				{
+					"name": "Add IP Address 198.51.100.250",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 201 Created\", function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"if (pm.response.code === 201) {",
+									"    pm.environment.set(\"feed_slow_id\", pm.response.json().data.threat_id);",
+									"}"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "{{threats_url}}/threats",
+							"host": [
+								"{{threats_url}}"
+							],
+							"path": [
+								"threats"
+							]
+						},
+						"description": "**Student:** Hayam Itani\n\nAdds the indicator used by the feed requests (198.51.100.250).\n\n**Expected:** `201 Created`",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{token_admin}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\"threat_type\": \"IP Address\", \"threat_value\": \"198.51.100.250\", \"description\": \"Address seen in firewall logs\", \"severity\": \"Medium\", \"source\": \"Internal SOC\"}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": [
+						{
+							"name": "Add IP Address 198.51.100.250",
+							"originalRequest": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\"threat_type\": \"IP Address\", \"threat_value\": \"198.51.100.250\", \"description\": \"Address seen in firewall logs\", \"severity\": \"Medium\", \"source\": \"Internal SOC\"}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{threats_url}}/threats",
+									"host": [
+										"{{threats_url}}"
+									],
+									"path": [
+										"threats"
+									]
+								}
+							},
+							"status": "CREATED",
+							"code": 201,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Server",
+									"value": "Werkzeug/3.1.9 Python/3.11.9"
+								},
+								{
+									"key": "Date",
+									"value": "Fri, 04 Dec 2026 09:33:56 GMT"
+								},
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								},
+								{
+									"key": "Content-Length",
+									"value": "276"
+								},
+								{
+									"key": "X-Student-Name",
+									"value": "Hayam Itani"
+								},
+								{
+									"key": "X-Service-Name",
+									"value": "Threat Intelligence Service"
+								},
+								{
+									"key": "X-Content-Type-Options",
+									"value": "nosniff"
+								},
+								{
+									"key": "X-Frame-Options",
+									"value": "DENY"
+								},
+								{
+									"key": "Cache-Control",
+									"value": "no-store"
+								},
+								{
+									"key": "Connection",
+									"value": "close"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"status\": \"success\",\n    \"message\": \"Threat indicator added successfully\",\n    \"data\": {\n        \"threat_id\": 6,\n        \"threat_type\": \"IP Address\",\n        \"threat_value\": \"198.51.100.250\",\n        \"description\": \"Address seen in firewall logs\",\n        \"severity\": \"Medium\",\n        \"source\": \"Internal SOC\",\n        \"date_added\": \"2026-12-04 09:33:56\"\n    }\n}"
+						}
+					]
+				},
+				{
+					"name": "Add Malware Signature Trojan.Generic.Demo",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 201 Created\", function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"if (pm.response.code === 201) {",
+									"    pm.environment.set(\"feed_signature_id\", pm.response.json().data.threat_id);",
+									"}"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "{{threats_url}}/threats",
+							"host": [
+								"{{threats_url}}"
+							],
+							"path": [
+								"threats"
+							]
+						},
+						"description": "**Student:** Hayam Itani\n\nAdds the indicator used by the feed requests (Trojan.Generic.Demo).\n\n**Expected:** `201 Created`",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{token_admin}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\"threat_type\": \"Malware Signature\", \"threat_value\": \"Trojan.Generic.Demo\", \"description\": \"Signature from the anti-virus console\", \"severity\": \"Medium\", \"source\": \"Internal SOC\"}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": [
+						{
+							"name": "Add Malware Signature Trojan.Generic.Demo",
+							"originalRequest": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\"threat_type\": \"Malware Signature\", \"threat_value\": \"Trojan.Generic.Demo\", \"description\": \"Signature from the anti-virus console\", \"severity\": \"Medium\", \"source\": \"Internal SOC\"}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{threats_url}}/threats",
+									"host": [
+										"{{threats_url}}"
+									],
+									"path": [
+										"threats"
+									]
+								}
+							},
+							"status": "CREATED",
+							"code": 201,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Server",
+									"value": "Werkzeug/3.1.9 Python/3.11.9"
+								},
+								{
+									"key": "Date",
+									"value": "Fri, 04 Dec 2026 09:33:56 GMT"
+								},
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								},
+								{
+									"key": "Content-Length",
+									"value": "296"
+								},
+								{
+									"key": "X-Student-Name",
+									"value": "Hayam Itani"
+								},
+								{
+									"key": "X-Service-Name",
+									"value": "Threat Intelligence Service"
+								},
+								{
+									"key": "X-Content-Type-Options",
+									"value": "nosniff"
+								},
+								{
+									"key": "X-Frame-Options",
+									"value": "DENY"
+								},
+								{
+									"key": "Cache-Control",
+									"value": "no-store"
+								},
+								{
+									"key": "Connection",
+									"value": "close"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"status\": \"success\",\n    \"message\": \"Threat indicator added successfully\",\n    \"data\": {\n        \"threat_id\": 7,\n        \"threat_type\": \"Malware Signature\",\n        \"threat_value\": \"Trojan.Generic.Demo\",\n        \"description\": \"Signature from the anti-virus console\",\n        \"severity\": \"Medium\",\n        \"source\": \"Internal SOC\",\n        \"date_added\": \"2026-12-04 09:33:56\"\n    }\n}"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "1.1 Threat feed - enrich",
+			"description": "**Student:** Hayam Itani\n\nAsks the outside feed about each indicator: normal answers, unsafe data that is cleaned, and every failure case.",
+			"item": [
+				{
+					"name": "Enrich an IP the feed knows (admin)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 200 OK\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test(\"Converted and attributed to the feed\", function () {",
+									"    const body = pm.response.json();",
+									"    pm.expect(body.data.enrichment.found === true && body.data.enrichment.source === \"MockIntel\" && body.data.enrichment.suggested_severity === \"Critical\").to.be.true;",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "{{threats_url}}/threats/{{feed_ip_id}}/enrich",
+							"host": [
+								"{{threats_url}}"
+							],
+							"path": [
+								"threats",
+								"{{feed_ip_id}}",
+								"enrich"
+							]
+						},
+						"description": "**Student:** Hayam Itani\n\nThe feed's own format (risk, tags, epoch dates) is converted to ours, with the source named.\n\n**Expected:** `200 OK`",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{token_admin}}",
+									"type": "string"
+								}
+							]
+						}
+					},
+					"response": [
+						{
+							"name": "Enrich an IP the feed knows (admin)",
+							"originalRequest": {
+								"method": "POST",
+								"header": [],
+								"url": {
+									"raw": "{{threats_url}}/threats/{{feed_ip_id}}/enrich",
+									"host": [
+										"{{threats_url}}"
+									],
+									"path": [
+										"threats",
+										"{{feed_ip_id}}",
+										"enrich"
+									]
+								}
+							},
+							"status": "OK",
+							"code": 200,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Server",
+									"value": "Werkzeug/3.1.9 Python/3.11.9"
+								},
+								{
+									"key": "Date",
+									"value": "Fri, 04 Dec 2026 09:33:57 GMT"
+								},
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								},
+								{
+									"key": "Content-Length",
+									"value": "657"
+								},
+								{
+									"key": "X-Student-Name",
+									"value": "Hayam Itani"
+								},
+								{
+									"key": "X-Service-Name",
+									"value": "Threat Intelligence Service"
+								},
+								{
+									"key": "X-Content-Type-Options",
+									"value": "nosniff"
+								},
+								{
+									"key": "X-Frame-Options",
+									"value": "DENY"
+								},
+								{
+									"key": "Cache-Control",
+									"value": "no-store"
+								},
+								{
+									"key": "Connection",
+									"value": "close"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"status\": \"success\",\n    \"message\": \"Threat indicator enriched from MockIntel\",\n    \"data\": {\n        \"threat\": {\n            \"threat_id\": 1,\n            \"threat_type\": \"IP Address\",\n            \"threat_value\": \"203.0.113.66\",\n            \"description\": \"Repeated SSH login attempts on the mail server\",\n            \"severity\": \"Medium\",\n            \"source\": \"Internal SOC\",\n            \"date_added\": \"2026-12-04 09:33:56\"\n        },\n        \"enrichment\": {\n            \"source\": \"MockIntel\",\n            \"found\": true,\n            \"risk_score\": 92,\n            \"verdict\": \"Malicious\",\n            \"suggested_severity\": \"Critical\",\n            \"categories\": [\n                \"botnet\",\n                \"ssh-bruteforce\"\n            ],\n            \"first_seen\": \"2025-11-01 00:00:00\",\n            \"last_seen\": \"2026-11-28 09:15:00\",\n            \"report_count\": 41,\n            \"retrieved_at\": \"2026-12-04 09:33:56\"\n        }\n    },\n    \"data_quality\": {\n        \"cleaned_fields\": [],\n        \"ignored_fields\": [\n            \"comment\"\n        ]\n    }\n}"
+						}
+					]
+				},
+				{
+					"name": "Stored indicator is not changed by the feed",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 200 OK\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test(\"Severity is still Medium\", function () {",
+									"    const body = pm.response.json();",
+									"    pm.expect(body.data.severity === \"Medium\").to.be.true;",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{threats_url}}/threats/{{feed_ip_id}}",
+							"host": [
+								"{{threats_url}}"
+							],
+							"path": [
+								"threats",
+								"{{feed_ip_id}}"
+							]
+						},
+						"description": "**Student:** Hayam Itani\n\nThe feed only suggests Critical; the indicator keeps the severity the SOC gave it (Medium).\n\n**Expected:** `200 OK`",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{token_admin}}",
+									"type": "string"
+								}
+							]
+						}
+					},
+					"response": [
+						{
+							"name": "Stored indicator is not changed by the feed",
+							"originalRequest": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{threats_url}}/threats/{{feed_ip_id}}",
+									"host": [
+										"{{threats_url}}"
+									],
+									"path": [
+										"threats",
+										"{{feed_ip_id}}"
+									]
+								}
+							},
+							"status": "OK",
+							"code": 200,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Server",
+									"value": "Werkzeug/3.1.9 Python/3.11.9"
+								},
+								{
+									"key": "Date",
+									"value": "Fri, 04 Dec 2026 09:33:57 GMT"
+								},
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								},
+								{
+									"key": "Content-Length",
+									"value": "295"
+								},
+								{
+									"key": "X-Student-Name",
+									"value": "Hayam Itani"
+								},
+								{
+									"key": "X-Service-Name",
+									"value": "Threat Intelligence Service"
+								},
+								{
+									"key": "X-Content-Type-Options",
+									"value": "nosniff"
+								},
+								{
+									"key": "X-Frame-Options",
+									"value": "DENY"
+								},
+								{
+									"key": "Cache-Control",
+									"value": "no-store"
+								},
+								{
+									"key": "Connection",
+									"value": "close"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"status\": \"success\",\n    \"message\": \"Threat indicator retrieved successfully\",\n    \"data\": {\n        \"threat_id\": 1,\n        \"threat_type\": \"IP Address\",\n        \"threat_value\": \"203.0.113.66\",\n        \"description\": \"Repeated SSH login attempts on the mail server\",\n        \"severity\": \"Medium\",\n        \"source\": \"Internal SOC\",\n        \"date_added\": \"2026-12-04 09:33:56\"\n    }\n}"
+						}
+					]
+				},
+				{
+					"name": "Read the stored enrichment (auditor)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 200 OK\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test(\"One stored result\", function () {",
+									"    const body = pm.response.json();",
+									"    pm.expect(body.data.enrichments.length === 1).to.be.true;",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{threats_url}}/threats/{{feed_ip_id}}/enrichment",
+							"host": [
+								"{{threats_url}}"
+							],
+							"path": [
+								"threats",
+								"{{feed_ip_id}}",
+								"enrichment"
+							]
+						},
+						"description": "**Student:** Hayam Itani\n\nAuditors can read stored feed results but cannot ask the feed themselves.\n\n**Expected:** `200 OK`",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{token_auditor}}",
+									"type": "string"
+								}
+							]
+						}
+					},
+					"response": [
+						{
+							"name": "Read the stored enrichment (auditor)",
+							"originalRequest": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{threats_url}}/threats/{{feed_ip_id}}/enrichment",
+									"host": [
+										"{{threats_url}}"
+									],
+									"path": [
+										"threats",
+										"{{feed_ip_id}}",
+										"enrichment"
+									]
+								}
+							},
+							"status": "OK",
+							"code": 200,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Server",
+									"value": "Werkzeug/3.1.9 Python/3.11.9"
+								},
+								{
+									"key": "Date",
+									"value": "Fri, 04 Dec 2026 09:33:57 GMT"
+								},
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								},
+								{
+									"key": "Content-Length",
+									"value": "594"
+								},
+								{
+									"key": "X-Student-Name",
+									"value": "Hayam Itani"
+								},
+								{
+									"key": "X-Service-Name",
+									"value": "Threat Intelligence Service"
+								},
+								{
+									"key": "X-Content-Type-Options",
+									"value": "nosniff"
+								},
+								{
+									"key": "X-Frame-Options",
+									"value": "DENY"
+								},
+								{
+									"key": "Cache-Control",
+									"value": "no-store"
+								},
+								{
+									"key": "Connection",
+									"value": "close"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"status\": \"success\",\n    \"message\": \"Threat enrichment retrieved successfully\",\n    \"data\": {\n        \"threat\": {\n            \"threat_id\": 1,\n            \"threat_type\": \"IP Address\",\n            \"threat_value\": \"203.0.113.66\",\n            \"description\": \"Repeated SSH login attempts on the mail server\",\n            \"severity\": \"Medium\",\n            \"source\": \"Internal SOC\",\n            \"date_added\": \"2026-12-04 09:33:56\"\n        },\n        \"enrichments\": [\n            {\n                \"source\": \"MockIntel\",\n                \"found\": true,\n                \"risk_score\": 92,\n                \"verdict\": \"Malicious\",\n                \"suggested_severity\": \"Critical\",\n                \"categories\": [\n                    \"botnet\",\n                    \"ssh-bruteforce\"\n                ],\n                \"first_seen\": \"2025-11-01 00:00:00\",\n                \"last_seen\": \"2026-11-28 09:15:00\",\n                \"report_count\": 41,\n                \"retrieved_at\": \"2026-12-04 09:33:56\"\n            }\n        ]\n    }\n}"
+						}
+					]
+				},
+				{
+					"name": "Enrich a file hash (analyst)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 200 OK\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test(\"Malicious\", function () {",
+									"    const body = pm.response.json();",
+									"    pm.expect(body.data.enrichment.verdict === \"Malicious\").to.be.true;",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "{{threats_url}}/threats/{{feed_hash_id}}/enrich",
+							"host": [
+								"{{threats_url}}"
+							],
+							"path": [
+								"threats",
+								"{{feed_hash_id}}",
+								"enrich"
+							]
+						},
+						"description": "**Student:** Hayam Itani\n\nAnalysts can enrich too. The hash is the public EICAR test file.\n\n**Expected:** `200 OK`",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{token_analyst}}",
+									"type": "string"
+								}
+							]
+						}
+					},
+					"response": [
+						{
+							"name": "Enrich a file hash (analyst)",
+							"originalRequest": {
+								"method": "POST",
+								"header": [],
+								"url": {
+									"raw": "{{threats_url}}/threats/{{feed_hash_id}}/enrich",
+									"host": [
+										"{{threats_url}}"
+									],
+									"path": [
+										"threats",
+										"{{feed_hash_id}}",
+										"enrich"
+									]
+								}
+							},
+							"status": "OK",
+							"code": 200,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Server",
+									"value": "Werkzeug/3.1.9 Python/3.11.9"
+								},
+								{
+									"key": "Date",
+									"value": "Fri, 04 Dec 2026 09:33:57 GMT"
+								},
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								},
+								{
+									"key": "Content-Length",
+									"value": "663"
+								},
+								{
+									"key": "X-Student-Name",
+									"value": "Hayam Itani"
+								},
+								{
+									"key": "X-Service-Name",
+									"value": "Threat Intelligence Service"
+								},
+								{
+									"key": "X-Content-Type-Options",
+									"value": "nosniff"
+								},
+								{
+									"key": "X-Frame-Options",
+									"value": "DENY"
+								},
+								{
+									"key": "Cache-Control",
+									"value": "no-store"
+								},
+								{
+									"key": "Connection",
+									"value": "close"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"status\": \"success\",\n    \"message\": \"Threat indicator enriched from MockIntel\",\n    \"data\": {\n        \"threat\": {\n            \"threat_id\": 2,\n            \"threat_type\": \"File Hash\",\n            \"threat_value\": \"44d88612fea8a8f36de82e1278abb02f\",\n            \"description\": \"Attachment flagged by the mail filter\",\n            \"severity\": \"Medium\",\n            \"source\": \"Internal SOC\",\n            \"date_added\": \"2026-12-04 09:33:56\"\n        },\n        \"enrichment\": {\n            \"source\": \"MockIntel\",\n            \"found\": true,\n            \"risk_score\": 100,\n            \"verdict\": \"Malicious\",\n            \"suggested_severity\": \"Critical\",\n            \"categories\": [\n                \"eicar\",\n                \"test-file\"\n            ],\n            \"first_seen\": \"2024-01-01 00:00:00\",\n            \"last_seen\": \"2026-11-15 12:00:00\",\n            \"report_count\": 120,\n            \"retrieved_at\": \"2026-12-04 09:33:57\"\n        }\n    },\n    \"data_quality\": {\n        \"cleaned_fields\": [],\n        \"ignored_fields\": [\n            \"comment\"\n        ]\n    }\n}"
+						}
+					]
+				},
+				{
+					"name": "Enrich - unsafe feed data is cleaned",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 200 OK\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test(\"Bad values dropped and listed\", function () {",
+									"    const body = pm.response.json();",
+									"    pm.expect(body.data_quality.cleaned_fields.includes(\"tags\") && !JSON.stringify(body.data).includes(\"<script\")).to.be.true;",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "{{threats_url}}/threats/{{feed_partly_id}}/enrich",
+							"host": [
+								"{{threats_url}}"
+							],
+							"path": [
+								"threats",
+								"{{feed_partly_id}}",
+								"enrich"
+							]
+						},
+						"description": "**Student:** Hayam Itani\n\nThe feed sends a script tag, an over-long tag, a number as a tag, impossible dates, a negative count, free text with HTML and an unknown field. Only checked values are kept; what was dropped is listed in data_quality.\n\n**Expected:** `200 OK`",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{token_admin}}",
+									"type": "string"
+								}
+							]
+						}
+					},
+					"response": [
+						{
+							"name": "Enrich - unsafe feed data is cleaned",
+							"originalRequest": {
+								"method": "POST",
+								"header": [],
+								"url": {
+									"raw": "{{threats_url}}/threats/{{feed_partly_id}}/enrich",
+									"host": [
+										"{{threats_url}}"
+									],
+									"path": [
+										"threats",
+										"{{feed_partly_id}}",
+										"enrich"
+									]
+								}
+							},
+							"status": "OK",
+							"code": 200,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Server",
+									"value": "Werkzeug/3.1.9 Python/3.11.9"
+								},
+								{
+									"key": "Date",
+									"value": "Fri, 04 Dec 2026 09:33:57 GMT"
+								},
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								},
+								{
+									"key": "Content-Length",
+									"value": "666"
+								},
+								{
+									"key": "X-Student-Name",
+									"value": "Hayam Itani"
+								},
+								{
+									"key": "X-Service-Name",
+									"value": "Threat Intelligence Service"
+								},
+								{
+									"key": "X-Content-Type-Options",
+									"value": "nosniff"
+								},
+								{
+									"key": "X-Frame-Options",
+									"value": "DENY"
+								},
+								{
+									"key": "Cache-Control",
+									"value": "no-store"
+								},
+								{
+									"key": "Connection",
+									"value": "close"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"status\": \"success\",\n    \"message\": \"Threat indicator enriched from MockIntel\",\n    \"data\": {\n        \"threat\": {\n            \"threat_id\": 3,\n            \"threat_type\": \"Domain\",\n            \"threat_value\": \"partly-bad.example\",\n            \"description\": \"Domain in a suspicious email link\",\n            \"severity\": \"Medium\",\n            \"source\": \"Internal SOC\",\n            \"date_added\": \"2026-12-04 09:33:56\"\n        },\n        \"enrichment\": {\n            \"source\": \"MockIntel\",\n            \"found\": true,\n            \"risk_score\": 58,\n            \"verdict\": \"Suspicious\",\n            \"suggested_severity\": \"Medium\",\n            \"categories\": [\n                \"phishing\",\n                \"malware\"\n            ],\n            \"first_seen\": null,\n            \"last_seen\": null,\n            \"report_count\": null,\n            \"retrieved_at\": \"2026-12-04 09:33:57\"\n        }\n    },\n    \"data_quality\": {\n        \"cleaned_fields\": [\n            \"tags\",\n            \"first_seen\",\n            \"last_seen\",\n            \"reports\"\n        ],\n        \"ignored_fields\": [\n            \"comment\",\n            \"internal_notes\"\n        ]\n    }\n}"
+						}
+					]
+				},
+				{
+					"name": "Enrich - indicator unknown to the feed",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 200 OK\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test(\"Not found in the feed\", function () {",
+									"    const body = pm.response.json();",
+									"    pm.expect(body.data.enrichment.found === false).to.be.true;",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "{{threats_url}}/threats/{{feed_unknown_id}}/enrich",
+							"host": [
+								"{{threats_url}}"
+							],
+							"path": [
+								"threats",
+								"{{feed_unknown_id}}",
+								"enrich"
+							]
+						},
+						"description": "**Student:** Hayam Itani\n\nThe feed has no record (404 from the feed): stored as found = false.\n\n**Expected:** `200 OK`",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{token_admin}}",
+									"type": "string"
+								}
+							]
+						}
+					},
+					"response": [
+						{
+							"name": "Enrich - indicator unknown to the feed",
+							"originalRequest": {
+								"method": "POST",
+								"header": [],
+								"url": {
+									"raw": "{{threats_url}}/threats/{{feed_unknown_id}}/enrich",
+									"host": [
+										"{{threats_url}}"
+									],
+									"path": [
+										"threats",
+										"{{feed_unknown_id}}",
+										"enrich"
+									]
+								}
+							},
+							"status": "OK",
+							"code": 200,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Server",
+									"value": "Werkzeug/3.1.9 Python/3.11.9"
+								},
+								{
+									"key": "Date",
+									"value": "Fri, 04 Dec 2026 09:33:57 GMT"
+								},
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								},
+								{
+									"key": "Content-Length",
+									"value": "521"
+								},
+								{
+									"key": "X-Student-Name",
+									"value": "Hayam Itani"
+								},
+								{
+									"key": "X-Service-Name",
+									"value": "Threat Intelligence Service"
+								},
+								{
+									"key": "X-Content-Type-Options",
+									"value": "nosniff"
+								},
+								{
+									"key": "X-Frame-Options",
+									"value": "DENY"
+								},
+								{
+									"key": "Cache-Control",
+									"value": "no-store"
+								},
+								{
+									"key": "Connection",
+									"value": "close"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"status\": \"success\",\n    \"message\": \"MockIntel has no information about this indicator\",\n    \"data\": {\n        \"threat\": {\n            \"threat_id\": 4,\n            \"threat_type\": \"Domain\",\n            \"threat_value\": \"unknown-site.example\",\n            \"description\": \"Domain seen once in proxy logs\",\n            \"severity\": \"Medium\",\n            \"source\": \"Internal SOC\",\n            \"date_added\": \"2026-12-04 09:33:56\"\n        },\n        \"enrichment\": {\n            \"source\": \"MockIntel\",\n            \"found\": false,\n            \"risk_score\": null,\n            \"verdict\": null,\n            \"suggested_severity\": null,\n            \"categories\": [],\n            \"first_seen\": null,\n            \"last_seen\": null,\n            \"report_count\": null,\n            \"retrieved_at\": \"2026-12-04 09:33:57\"\n        }\n    }\n}"
+						}
+					]
+				},
+				{
+					"name": "Enrich - feed sends broken data (502)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 502 Bad Gateway\", function () {",
+									"    pm.response.to.have.status(502);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "{{threats_url}}/threats/{{feed_broken_id}}/enrich",
+							"host": [
+								"{{threats_url}}"
+							],
+							"path": [
+								"threats",
+								"{{feed_broken_id}}",
+								"enrich"
+							]
+						},
+						"description": "**Student:** Hayam Itani\n\nThe feed's risk score is the text \"very high\": the answer is rejected and nothing is stored.\n\n**Expected:** `502 Bad Gateway`",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{token_admin}}",
+									"type": "string"
+								}
+							]
+						}
+					},
+					"response": [
+						{
+							"name": "Enrich - feed sends broken data (502)",
+							"originalRequest": {
+								"method": "POST",
+								"header": [],
+								"url": {
+									"raw": "{{threats_url}}/threats/{{feed_broken_id}}/enrich",
+									"host": [
+										"{{threats_url}}"
+									],
+									"path": [
+										"threats",
+										"{{feed_broken_id}}",
+										"enrich"
+									]
+								}
+							},
+							"status": "BAD GATEWAY",
+							"code": 502,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Server",
+									"value": "Werkzeug/3.1.9 Python/3.11.9"
+								},
+								{
+									"key": "Date",
+									"value": "Fri, 04 Dec 2026 09:33:57 GMT"
+								},
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								},
+								{
+									"key": "Content-Length",
+									"value": "156"
+								},
+								{
+									"key": "X-Student-Name",
+									"value": "Hayam Itani"
+								},
+								{
+									"key": "X-Service-Name",
+									"value": "Threat Intelligence Service"
+								},
+								{
+									"key": "X-Content-Type-Options",
+									"value": "nosniff"
+								},
+								{
+									"key": "X-Frame-Options",
+									"value": "DENY"
+								},
+								{
+									"key": "Cache-Control",
+									"value": "no-store"
+								},
+								{
+									"key": "Connection",
+									"value": "close"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"status\": \"error\",\n    \"message\": \"Threat-intelligence feed MockIntel sent data that cannot be used: the risk score is missing or is not a number from 0 to 100\"\n}"
+						}
+					]
+				},
+				{
+					"name": "Enrich - feed answers too slowly (503)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 503 Service Unavailable\", function () {",
+									"    pm.response.to.have.status(503);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "{{threats_url}}/threats/{{feed_slow_id}}/enrich",
+							"host": [
+								"{{threats_url}}"
+							],
+							"path": [
+								"threats",
+								"{{feed_slow_id}}",
+								"enrich"
+							]
+						},
+						"description": "**Student:** Hayam Itani\n\nThe mock waits 10 s; the service gives up after THREAT_FEED_TIMEOUT_SECONDS (3).\n\n**Expected:** `503 Service Unavailable`",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{token_admin}}",
+									"type": "string"
+								}
+							]
+						}
+					},
+					"response": [
+						{
+							"name": "Enrich - feed answers too slowly (503)",
+							"originalRequest": {
+								"method": "POST",
+								"header": [],
+								"url": {
+									"raw": "{{threats_url}}/threats/{{feed_slow_id}}/enrich",
+									"host": [
+										"{{threats_url}}"
+									],
+									"path": [
+										"threats",
+										"{{feed_slow_id}}",
+										"enrich"
+									]
+								}
+							},
+							"status": "SERVICE UNAVAILABLE",
+							"code": 503,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Server",
+									"value": "Werkzeug/3.1.9 Python/3.11.9"
+								},
+								{
+									"key": "Date",
+									"value": "Fri, 04 Dec 2026 09:34:00 GMT"
+								},
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								},
+								{
+									"key": "Content-Length",
+									"value": "126"
+								},
+								{
+									"key": "X-Student-Name",
+									"value": "Hayam Itani"
+								},
+								{
+									"key": "X-Service-Name",
+									"value": "Threat Intelligence Service"
+								},
+								{
+									"key": "X-Content-Type-Options",
+									"value": "nosniff"
+								},
+								{
+									"key": "X-Frame-Options",
+									"value": "DENY"
+								},
+								{
+									"key": "Cache-Control",
+									"value": "no-store"
+								},
+								{
+									"key": "Connection",
+									"value": "close"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"status\": \"error\",\n    \"message\": \"Threat-intelligence feed MockIntel is unavailable: no answer within 3 seconds. Try again later\"\n}"
+						}
+					]
+				},
+				{
+					"name": "Enrich - type the feed does not cover (400)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 400 Bad Request\", function () {",
+									"    pm.response.to.have.status(400);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "{{threats_url}}/threats/{{feed_signature_id}}/enrich",
+							"host": [
+								"{{threats_url}}"
+							],
+							"path": [
+								"threats",
+								"{{feed_signature_id}}",
+								"enrich"
+							]
+						},
+						"description": "**Student:** Hayam Itani\n\nThe feed only covers IP addresses, domains and file hashes; the feed is not called.\n\n**Expected:** `400 Bad Request`",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{token_admin}}",
+									"type": "string"
+								}
+							]
+						}
+					},
+					"response": [
+						{
+							"name": "Enrich - type the feed does not cover (400)",
+							"originalRequest": {
+								"method": "POST",
+								"header": [],
+								"url": {
+									"raw": "{{threats_url}}/threats/{{feed_signature_id}}/enrich",
+									"host": [
+										"{{threats_url}}"
+									],
+									"path": [
+										"threats",
+										"{{feed_signature_id}}",
+										"enrich"
+									]
+								}
+							},
+							"status": "BAD REQUEST",
+							"code": 400,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Server",
+									"value": "Werkzeug/3.1.9 Python/3.11.9"
+								},
+								{
+									"key": "Date",
+									"value": "Fri, 04 Dec 2026 09:34:00 GMT"
+								},
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								},
+								{
+									"key": "Content-Length",
+									"value": "136"
+								},
+								{
+									"key": "X-Student-Name",
+									"value": "Hayam Itani"
+								},
+								{
+									"key": "X-Service-Name",
+									"value": "Threat Intelligence Service"
+								},
+								{
+									"key": "X-Content-Type-Options",
+									"value": "nosniff"
+								},
+								{
+									"key": "X-Frame-Options",
+									"value": "DENY"
+								},
+								{
+									"key": "Cache-Control",
+									"value": "no-store"
+								},
+								{
+									"key": "Connection",
+									"value": "close"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"status\": \"error\",\n    \"message\": \"The threat-intelligence feed only covers IP Address, Domain, File Hash indicators, not Malware Signature\"\n}"
+						}
+					]
+				},
+				{
+					"name": "Enrich - auditor is not allowed (403)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 403 Forbidden\", function () {",
+									"    pm.response.to.have.status(403);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "{{threats_url}}/threats/{{feed_ip_id}}/enrich",
+							"host": [
+								"{{threats_url}}"
+							],
+							"path": [
+								"threats",
+								"{{feed_ip_id}}",
+								"enrich"
+							]
+						},
+						"description": "**Student:** Hayam Itani\n\nAsking the feed is limited to administrators and analysts.\n\n**Expected:** `403 Forbidden`",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{token_auditor}}",
+									"type": "string"
+								}
+							]
+						}
+					},
+					"response": [
+						{
+							"name": "Enrich - auditor is not allowed (403)",
+							"originalRequest": {
+								"method": "POST",
+								"header": [],
+								"url": {
+									"raw": "{{threats_url}}/threats/{{feed_ip_id}}/enrich",
+									"host": [
+										"{{threats_url}}"
+									],
+									"path": [
+										"threats",
+										"{{feed_ip_id}}",
+										"enrich"
+									]
+								}
+							},
+							"status": "FORBIDDEN",
+							"code": 403,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Server",
+									"value": "Werkzeug/3.1.9 Python/3.11.9"
+								},
+								{
+									"key": "Date",
+									"value": "Fri, 04 Dec 2026 09:34:00 GMT"
+								},
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								},
+								{
+									"key": "Content-Length",
+									"value": "87"
+								},
+								{
+									"key": "X-Student-Name",
+									"value": "Hayam Itani"
+								},
+								{
+									"key": "X-Service-Name",
+									"value": "Threat Intelligence Service"
+								},
+								{
+									"key": "X-Content-Type-Options",
+									"value": "nosniff"
+								},
+								{
+									"key": "X-Frame-Options",
+									"value": "DENY"
+								},
+								{
+									"key": "Cache-Control",
+									"value": "no-store"
+								},
+								{
+									"key": "Connection",
+									"value": "close"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"status\": \"error\",\n    \"message\": \"User does not have permission to perform this operation\"\n}"
+						}
+					]
+				},
+				{
+					"name": "Enrich - indicator does not exist (404)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 404 Not Found\", function () {",
+									"    pm.response.to.have.status(404);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "{{threats_url}}/threats/99999/enrich",
+							"host": [
+								"{{threats_url}}"
+							],
+							"path": [
+								"threats",
+								"99999",
+								"enrich"
+							]
+						},
+						"description": "**Student:** Hayam Itani\n\nThere is no threat indicator 99999.\n\n**Expected:** `404 Not Found`",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{token_admin}}",
+									"type": "string"
+								}
+							]
+						}
+					},
+					"response": [
+						{
+							"name": "Enrich - indicator does not exist (404)",
+							"originalRequest": {
+								"method": "POST",
+								"header": [],
+								"url": {
+									"raw": "{{threats_url}}/threats/99999/enrich",
+									"host": [
+										"{{threats_url}}"
+									],
+									"path": [
+										"threats",
+										"99999",
+										"enrich"
+									]
+								}
+							},
+							"status": "NOT FOUND",
+							"code": 404,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Server",
+									"value": "Werkzeug/3.1.9 Python/3.11.9"
+								},
+								{
+									"key": "Date",
+									"value": "Fri, 04 Dec 2026 09:34:00 GMT"
+								},
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								},
+								{
+									"key": "Content-Length",
+									"value": "72"
+								},
+								{
+									"key": "X-Student-Name",
+									"value": "Hayam Itani"
+								},
+								{
+									"key": "X-Service-Name",
+									"value": "Threat Intelligence Service"
+								},
+								{
+									"key": "X-Content-Type-Options",
+									"value": "nosniff"
+								},
+								{
+									"key": "X-Frame-Options",
+									"value": "DENY"
+								},
+								{
+									"key": "Cache-Control",
+									"value": "no-store"
+								},
+								{
+									"key": "Connection",
+									"value": "close"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"status\": \"error\",\n    \"message\": \"Threat indicator with id 99999 not found\"\n}"
+						}
+					]
+				},
+				{
+					"name": "Audit log - enrichments",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 200 OK\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test(\"THREAT_ENRICHED entries\", function () {",
+									"    const body = pm.response.json();",
+									"    pm.expect(body.count >= 1).to.be.true;",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{audit_url}}/logs/search?action=THREAT_ENRICHED",
+							"host": [
+								"{{audit_url}}"
+							],
+							"path": [
+								"logs",
+								"search"
+							],
+							"query": [
+								{
+									"key": "action",
+									"value": "THREAT_ENRICHED"
+								}
+							]
+						},
+						"description": "**Student:** Hayam Itani\n\nEvery successful enrichment is written to the audit log.\n\n**Expected:** `200 OK`",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{token_auditor}}",
+									"type": "string"
+								}
+							]
+						}
+					},
+					"response": [
+						{
+							"name": "Audit log - enrichments",
+							"originalRequest": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{audit_url}}/logs/search?action=THREAT_ENRICHED",
+									"host": [
+										"{{audit_url}}"
+									],
+									"path": [
+										"logs",
+										"search"
+									],
+									"query": [
+										{
+											"key": "action",
+											"value": "THREAT_ENRICHED"
+										}
+									]
+								}
+							},
+							"status": "OK",
+							"code": 200,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Server",
+									"value": "Werkzeug/3.1.9 Python/3.11.9"
+								},
+								{
+									"key": "Date",
+									"value": "Fri, 04 Dec 2026 09:34:01 GMT"
+								},
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								},
+								{
+									"key": "Content-Length",
+									"value": "1338"
+								},
+								{
+									"key": "X-Student-Name",
+									"value": "Hayam Itani"
+								},
+								{
+									"key": "X-Service-Name",
+									"value": "Security Audit Logging Service"
+								},
+								{
+									"key": "X-Content-Type-Options",
+									"value": "nosniff"
+								},
+								{
+									"key": "X-Frame-Options",
+									"value": "DENY"
+								},
+								{
+									"key": "Cache-Control",
+									"value": "no-store"
+								},
+								{
+									"key": "Connection",
+									"value": "close"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"status\": \"success\",\n    \"message\": \"Logs retrieved successfully\",\n    \"data\": [\n        {\n            \"log_id\": 19,\n            \"user_id\": 1,\n            \"username\": \"admin\",\n            \"user_still_exists\": true,\n            \"action\": \"THREAT_ENRICHED\",\n            \"description\": \"'admin' enriched threat #4 from MockIntel: no record in the feed\",\n            \"timestamp\": \"2026-12-04 09:33:57\",\n            \"severity\": \"Information\",\n            \"related_service\": \"Threat Intelligence\",\n            \"integrity\": \"verified\"\n        },\n        {\n            \"log_id\": 18,\n            \"user_id\": 1,\n            \"username\": \"admin\",\n            \"user_still_exists\": true,\n            \"action\": \"THREAT_ENRICHED\",\n            \"description\": \"'admin' enriched threat #3 from MockIntel: risk 58/100, Suspicious\",\n            \"timestamp\": \"2026-12-04 09:33:57\",\n            \"severity\": \"Information\",\n            \"related_service\": \"Threat Intelligence\",\n            \"integrity\": \"verified\"\n        },\n        {\n            \"log_id\": 17,\n            \"user_id\": 2,\n            \"username\": \"analyst\",\n            \"user_still_exists\": true,\n            \"action\": \"THREAT_ENRICHED\",\n            \"description\": \"'analyst' enriched threat #2 from MockIntel: risk 100/100, Malicious\",\n            \"timestamp\": \"2026-12-04 09:33:57\",\n            \"severity\": \"Information\",\n            \"related_service\": \"Threat Intelligence\",\n            \"integrity\": \"verified\"\n        },\n        {\n            \"log_id\": 16,\n            \"user_id\": 1,\n            \"username\": \"admin\",\n            \"user_still_exists\": true,\n            \"action\": \"THREAT_ENRICHED\",\n            \"description\": \"'admin' enriched threat #1 from MockIntel: risk 92/100, Malicious\",\n            \"timestamp\": \"2026-12-04 09:33:57\",\n            \"severity\": \"Information\",\n            \"related_service\": \"Threat Intelligence\",\n            \"integrity\": \"verified\"\n        }\n    ],\n    \"count\": 4,\n    \"total\": 4,\n    \"filters\": {\n        \"action\": \"THREAT_ENRICHED\"\n    }\n}"
+						}
+					]
+				},
+				{
+					"name": "Audit log - feed failures",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 200 OK\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test(\"THREAT_FEED_FAILED entries\", function () {",
+									"    const body = pm.response.json();",
+									"    pm.expect(body.count >= 2).to.be.true;",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{audit_url}}/logs/search?action=THREAT_FEED_FAILED",
+							"host": [
+								"{{audit_url}}"
+							],
+							"path": [
+								"logs",
+								"search"
+							],
+							"query": [
+								{
+									"key": "action",
+									"value": "THREAT_FEED_FAILED"
+								}
+							]
+						},
+						"description": "**Student:** Hayam Itani\n\nThe 502 and 503 above are written to the audit log as warnings.\n\n**Expected:** `200 OK`",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{token_auditor}}",
+									"type": "string"
+								}
+							]
+						}
+					},
+					"response": [
+						{
+							"name": "Audit log - feed failures",
+							"originalRequest": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{audit_url}}/logs/search?action=THREAT_FEED_FAILED",
+									"host": [
+										"{{audit_url}}"
+									],
+									"path": [
+										"logs",
+										"search"
+									],
+									"query": [
+										{
+											"key": "action",
+											"value": "THREAT_FEED_FAILED"
+										}
+									]
+								}
+							},
+							"status": "OK",
+							"code": 200,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Server",
+									"value": "Werkzeug/3.1.9 Python/3.11.9"
+								},
+								{
+									"key": "Date",
+									"value": "Fri, 04 Dec 2026 09:34:01 GMT"
+								},
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								},
+								{
+									"key": "Content-Length",
+									"value": "800"
+								},
+								{
+									"key": "X-Student-Name",
+									"value": "Hayam Itani"
+								},
+								{
+									"key": "X-Service-Name",
+									"value": "Security Audit Logging Service"
+								},
+								{
+									"key": "X-Content-Type-Options",
+									"value": "nosniff"
+								},
+								{
+									"key": "X-Frame-Options",
+									"value": "DENY"
+								},
+								{
+									"key": "Cache-Control",
+									"value": "no-store"
+								},
+								{
+									"key": "Connection",
+									"value": "close"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"status\": \"success\",\n    \"message\": \"Logs retrieved successfully\",\n    \"data\": [\n        {\n            \"log_id\": 21,\n            \"user_id\": 1,\n            \"username\": \"admin\",\n            \"user_still_exists\": true,\n            \"action\": \"THREAT_FEED_FAILED\",\n            \"description\": \"Enriching threat #6 failed: MockIntel is unavailable (no answer within 3 seconds)\",\n            \"timestamp\": \"2026-12-04 09:34:00\",\n            \"severity\": \"Warning\",\n            \"related_service\": \"Threat Intelligence\",\n            \"integrity\": \"verified\"\n        },\n        {\n            \"log_id\": 20,\n            \"user_id\": 1,\n            \"username\": \"admin\",\n            \"user_still_exists\": true,\n            \"action\": \"THREAT_FEED_FAILED\",\n            \"description\": \"Enriching threat #5 failed: MockIntel sent unusable data (the risk score is missing or is not a number from 0 to 100)\",\n            \"timestamp\": \"2026-12-04 09:33:57\",\n            \"severity\": \"Warning\",\n            \"related_service\": \"Threat Intelligence\",\n            \"integrity\": \"verified\"\n        }\n    ],\n    \"count\": 2,\n    \"total\": 2,\n    \"filters\": {\n        \"action\": \"THREAT_FEED_FAILED\"\n    }\n}"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "1.2 Threat feed - feed stopped",
+			"description": "**Student:** Hayam Itani\n\nStop the mock feed before running this folder.",
+			"item": [
+				{
+					"name": "Enrich while the feed is stopped (503)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 503 Service Unavailable\", function () {",
+									"    pm.response.to.have.status(503);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "{{threats_url}}/threats/{{feed_ip_id}}/enrich",
+							"host": [
+								"{{threats_url}}"
+							],
+							"path": [
+								"threats",
+								"{{feed_ip_id}}",
+								"enrich"
+							]
+						},
+						"description": "**Student:** Hayam Itani\n\nThe feed cannot be reached: 503 with a clear message; the earlier stored result is kept.\n\n**Expected:** `503 Service Unavailable`",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{token_admin}}",
+									"type": "string"
+								}
+							]
+						}
+					},
+					"response": [
+						{
+							"name": "Enrich while the feed is stopped (503)",
+							"originalRequest": {
+								"method": "POST",
+								"header": [],
+								"url": {
+									"raw": "{{threats_url}}/threats/{{feed_ip_id}}/enrich",
+									"host": [
+										"{{threats_url}}"
+									],
+									"path": [
+										"threats",
+										"{{feed_ip_id}}",
+										"enrich"
+									]
+								}
+							},
+							"status": "SERVICE UNAVAILABLE",
+							"code": 503,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Server",
+									"value": "Werkzeug/3.1.9 Python/3.11.9"
+								},
+								{
+									"key": "Date",
+									"value": "Fri, 04 Dec 2026 09:34:06 GMT"
+								},
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								},
+								{
+									"key": "Content-Length",
+									"value": "126"
+								},
+								{
+									"key": "X-Student-Name",
+									"value": "Hayam Itani"
+								},
+								{
+									"key": "X-Service-Name",
+									"value": "Threat Intelligence Service"
+								},
+								{
+									"key": "X-Content-Type-Options",
+									"value": "nosniff"
+								},
+								{
+									"key": "X-Frame-Options",
+									"value": "DENY"
+								},
+								{
+									"key": "Cache-Control",
+									"value": "no-store"
+								},
+								{
+									"key": "Connection",
+									"value": "close"
+								}
+							],
+							"cookie": [],
+							"body": "{\n    \"status\": \"error\",\n    \"message\": \"Threat-intelligence feed MockIntel is unavailable: the feed cannot be reached. Try again later\"\n}"
+						}
+					]
+				}
+			]
+		}
+	]
+}
