@@ -73,6 +73,25 @@ class UserRepository:
         finally:
             conn.close()
 
+    # lists users with paging and also gets the total count, all in one connection
+    def list_with_total(self, limit=100, offset=0, role=None, status=None):
+        clause, params = "1=1", []
+        if role:
+            clause += " AND role = ?"
+            params.append(role)
+        if status:
+            clause += " AND account_status = ?"
+            params.append(status)
+        conn = get_db()
+        try:
+            rows = [User(r) for r in conn.execute(
+                f"SELECT * FROM users WHERE {clause} ORDER BY user_id LIMIT ? OFFSET ?",
+                params + [limit, offset]).fetchall()]
+            total = conn.execute(f"SELECT COUNT(*) FROM users WHERE {clause}", params).fetchone()[0]
+            return rows, total
+        finally:
+            conn.close()
+
     # saves the changed fields of a user and updates updated_at
     def update(self, user_id, changes):
         columns, params = [], []

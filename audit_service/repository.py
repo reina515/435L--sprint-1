@@ -55,6 +55,22 @@ class AuditLogRepository:
         finally:
             conn.close()
 
+    # gets one page of logs and the total count using one connection
+    def _page(self, clause, params, limit, offset):
+        conn = get_db()
+        try:
+            rows = [AuditLog(r) for r in conn.execute(
+                f"SELECT * FROM logs WHERE {clause} ORDER BY log_id DESC LIMIT ? OFFSET ?",
+                params + [limit, offset]).fetchall()]
+            total = conn.execute(f"SELECT COUNT(*) FROM logs WHERE {clause}", params).fetchone()[0]
+            return rows, total
+        finally:
+            conn.close()
+
+    # all logs, newest first, with the total
+    def list_with_total(self, limit, offset):
+        return self._page("1=1", [], limit, offset)
+
     # one log by its id
     def get_by_id(self, log_id):
         rows = self._query("SELECT * FROM logs WHERE log_id = ?", (log_id,))
@@ -70,10 +86,7 @@ class AuditLogRepository:
 
     # logs of one user together with how many there are
     def by_user(self, user_id, limit, offset):
-        logs = self._query("SELECT * FROM logs WHERE original_user_id = ? ORDER BY log_id DESC "
-                           "LIMIT ? OFFSET ?", (user_id, limit, offset))
-        total = self._scalar("SELECT COUNT(*) FROM logs WHERE original_user_id = ?", (user_id,))
-        return logs, total
+        return self._page("original_user_id = ?", [user_id], limit, offset)
 
     # builds the search query from the filters using only parameters so no sql injection
     def search(self, filters, limit, offset):
@@ -104,10 +117,7 @@ class AuditLogRepository:
             where.append("date(timestamp) <= ?")
             params.append(filters["date_to"])
         clause = " AND ".join(where) if where else "1=1"
-        logs = self._query(f"SELECT * FROM logs WHERE {clause} ORDER BY log_id DESC LIMIT ? OFFSET ?",
-                           params + [limit, offset])
-        total = self._scalar(f"SELECT COUNT(*) FROM logs WHERE {clause}", params)
-        return logs, total
+        return self._page(clause, params, limit, offset)
 
     # removes one log and says if it worked
     def delete(self, log_id):

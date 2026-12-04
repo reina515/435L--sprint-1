@@ -1,4 +1,12 @@
+from functools import lru_cache
+
 from shared.security import crypto
+
+
+# remembers decrypted descriptions so the same log is not decrypted again every time
+@lru_cache(maxsize=8192)
+def _decrypt_cached(token):
+    return crypto.decrypt(token)
 
 
 class AuditLog:
@@ -9,7 +17,7 @@ class AuditLog:
         self.original_user_id = row["original_user_id"]
         self.actor_username = row["actor_username"]
         self.action = row["action"]
-        self.description = crypto.decrypt(row["description"])
+        self.description = _decrypt_cached(row["description"])
         self.timestamp = row["timestamp"]
         self.severity = row["severity"]
         self.related_service = row["related_service"]
