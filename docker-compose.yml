@@ -1,0 +1,71 @@
+# docker compose for my 3 services (users, audit logging, notifications)
+# start: docker compose up -d   status: docker compose ps   stop: docker compose down
+# the services talk to each other by name on sidr_net, the database is on the sidr_db volume
+# the secrets come from .env and are not in the images
+
+services:
+  user_service:
+    build:
+      context: .
+      dockerfile: user_service/Dockerfile
+    image: reina/user_service:2.0.0
+    ports:
+      - "5001:5001"
+    env_file: [.env]
+    environment:
+      HOST: 0.0.0.0
+      DATABASE_PATH: /app/data/security.db
+      USER_SERVICE_URL: http://user_service:5001
+      AUDIT_SERVICE_URL: http://audit_service:5005
+      NOTIFICATION_SERVICE_URL: http://notification_service:5008
+    volumes:
+      - sidr_db:/app/data
+    networks: [sidr_net]
+    restart: unless-stopped
+
+  audit_service:
+    build:
+      context: .
+      dockerfile: audit_service/Dockerfile
+    image: reina/audit_service:2.0.0
+    ports:
+      - "5005:5005"
+    env_file: [.env]
+    environment:
+      HOST: 0.0.0.0
+      DATABASE_PATH: /app/data/security.db
+      USER_SERVICE_URL: http://user_service:5001
+      AUDIT_SERVICE_URL: http://audit_service:5005
+      NOTIFICATION_SERVICE_URL: http://notification_service:5008
+    volumes:
+      - sidr_db:/app/data
+    networks: [sidr_net]
+    depends_on: [user_service]
+    restart: unless-stopped
+
+  notification_service:
+    build:
+      context: .
+      dockerfile: notification_service/Dockerfile
+    image: reina/notification_service:2.0.0
+    ports:
+      - "5008:5008"
+    env_file: [.env]
+    environment:
+      HOST: 0.0.0.0
+      DATABASE_PATH: /app/data/security.db
+      USER_SERVICE_URL: http://user_service:5001
+      AUDIT_SERVICE_URL: http://audit_service:5005
+      NOTIFICATION_SERVICE_URL: http://notification_service:5008
+    volumes:
+      - sidr_db:/app/data
+    networks: [sidr_net]
+    depends_on: [user_service]
+    restart: unless-stopped
+
+networks:
+  sidr_net:
+    driver: bridge
+
+volumes:
+  sidr_db:

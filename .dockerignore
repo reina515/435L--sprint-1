@@ -1,0 +1,17 @@
+# files that should not go in the docker images
+.git
+.gitignore
+.env
+*.db
+*.db-wal
+*.db-shm
+**/target/
+**/.pybuilder/
+**/__pycache__/
+**/*.pyc
+**/.pytest_cache/
+**/htmlcov/
+*.zip
+profiling/*/output/
+postman/
+docs/
