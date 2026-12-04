@@ -11,7 +11,7 @@ ENV PYTHONUNBUFFERED=1 \
 WORKDIR /app
 
 COPY requirements.txt ./
-RUN pip install --no-cache-dir -r requirements.txt pyotp
+RUN pip install --no-cache-dir -r requirements.txt
 
 # only copy what the service needs
 COPY shared/ ./shared/
@@ -19,7 +19,7 @@ COPY database/ ./database/
 COPY user_service/ ./user_service/
 
 # run as a normal user, the database and logs folders are volumes
-RUN useradd --create-home appuser && mkdir -p /app/data /app/logs && chown -R appuser /app
+RUN useradd --uid 10001 --user-group --create-home appuser && mkdir -p /app/data /app/logs && chown -R appuser /app
 USER appuser
 
 EXPOSE 5001

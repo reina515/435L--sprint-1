@@ -19,7 +19,7 @@ COPY database/ ./database/
 COPY notification_service/ ./notification_service/
 
 # run as a normal user, the database and logs folders are volumes
-RUN useradd --create-home appuser && mkdir -p /app/data /app/logs && chown -R appuser /app
+RUN useradd --uid 10001 --user-group --create-home appuser && mkdir -p /app/data /app/logs && chown -R appuser /app
 USER appuser
 
 EXPOSE 5008
