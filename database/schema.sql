@@ -160,3 +160,29 @@ CREATE TABLE IF NOT EXISTS response_actions (
     completed_at     TEXT,
     UNIQUE (playbook_id, step_number)
 );
+
+-- indexes chosen from profiling + EXPLAIN QUERY PLAN
+-- (see profiling/explain_plans.py). IF NOT EXISTS keeps init_db() safe on an existing database.
+-- assets: search by criticality + department / type, exact ip lookups (the department/name filters are
+-- LIKE '%text%' searches, which no b-tree index can serve, so they get no index)
+CREATE INDEX IF NOT EXISTS idx_s2_assets_crit_dept   ON assets(criticality_level, department);
+CREATE INDEX IF NOT EXISTS idx_s2_assets_type_crit   ON assets(asset_type, criticality_level);
+CREATE INDEX IF NOT EXISTS idx_s2_assets_ip          ON assets(ip_address);
+-- foreign keys used when an asset is deleted (reference check + ON DELETE CASCADE/SET NULL)
+CREATE INDEX IF NOT EXISTS idx_s2_vuln_asset         ON vulnerabilities(asset_id);
+CREATE INDEX IF NOT EXISTS idx_s2_incidents_asset    ON incidents(asset_id);
+-- vulnerabilities: cve / status lookups and report breakdowns. (severity, status) matters even though a
+-- scan with LIMIT looks cheap: the rowid is the last key of every index, so it returns matching rows
+-- already ordered by vulnerability_id and the query needs no sort. Measured: without it the planner picks
+-- a single-column index and has to sort (per_request.py showed that search 2.4x slower).
+CREATE INDEX IF NOT EXISTS idx_s2_vuln_sev_status    ON vulnerabilities(severity, status);
+CREATE INDEX IF NOT EXISTS idx_s2_vuln_cve           ON vulnerabilities(cve_id);
+CREATE INDEX IF NOT EXISTS idx_s2_vuln_status        ON vulnerabilities(status);
+CREATE INDEX IF NOT EXISTS idx_s2_vuln_sev_cvss      ON vulnerabilities(severity, cvss_score DESC);
+-- reports: group-by / count queries over other services' tables
+CREATE INDEX IF NOT EXISTS idx_s2_incidents_sev_status ON incidents(severity, status);
+CREATE INDEX IF NOT EXISTS idx_s2_incidents_status   ON incidents(status);
+CREATE INDEX IF NOT EXISTS idx_s2_threats_severity   ON threats(severity);
+CREATE INDEX IF NOT EXISTS idx_s2_threats_type       ON threats(threat_type);
+CREATE INDEX IF NOT EXISTS idx_s2_threats_date       ON threats(date_added);
+CREATE INDEX IF NOT EXISTS idx_s2_logs_action        ON logs(action);
