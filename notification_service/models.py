@@ -1,4 +1,12 @@
+from functools import lru_cache
+
 from shared.security import crypto
+
+
+# remembers decrypted messages so the same notification is not decrypted again every time
+@lru_cache(maxsize=8192)
+def _decrypt_cached(token):
+    return crypto.decrypt(token)
 
 
 class Notification:
@@ -7,7 +15,7 @@ class Notification:
         self.notification_id = row["notification_id"]
         self.user_id = row["user_id"]
         self.title = row["title"]
-        self.message = crypto.decrypt(row["message"])
+        self.message = _decrypt_cached(row["message"])
         self.notification_type = row["notification_type"]
         self.severity = row["severity"]
         self.status = row["status"]

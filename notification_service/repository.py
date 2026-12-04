@@ -26,6 +26,19 @@ class NotificationRepository:
         finally:
             conn.close()
 
+    # gets one page of notifications and the total count using one connection
+    def _page(self, clause, params, limit, offset):
+        conn = get_db()
+        try:
+            rows = [Notification(r) for r in conn.execute(
+                f"SELECT * FROM notifications WHERE {clause} ORDER BY notification_id DESC "
+                f"LIMIT ? OFFSET ?", params + [limit, offset]).fetchall()]
+            total = conn.execute(f"SELECT COUNT(*) FROM notifications WHERE {clause}",
+                                 params).fetchone()[0]
+            return rows, total
+        finally:
+            conn.close()
+
     # returns a single value like a count
     def _scalar(self, sql, params=()):
         conn = get_db()
@@ -48,10 +61,7 @@ class NotificationRepository:
                 where.append(f"{column} = ?")
                 params.append(filters[column])
         clause = " AND ".join(where) if where else "1=1"
-        rows = self._query(f"SELECT * FROM notifications WHERE {clause} "
-                           f"ORDER BY notification_id DESC LIMIT ? OFFSET ?", params + [limit, offset])
-        total = self._scalar(f"SELECT COUNT(*) FROM notifications WHERE {clause}", params)
-        return rows, total
+        return self._page(clause, params, limit, offset)
 
     # how many unread notifications a user has
     def unread_count(self, user_id):

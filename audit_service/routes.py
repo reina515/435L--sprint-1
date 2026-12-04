@@ -2,11 +2,14 @@ import logging
 import re
 import threading
 
+import requests
 from flask import Blueprint, g, request
 
 from shared.audit_client import log_event
 from shared.auth import require_permission
-from shared.errors import ValidationError, not_found, success
+from shared.config import NOTIFICATION_SERVICE_URL, SERVICE_TIMEOUT_SECONDS, USER_SERVICE_URL
+from shared.db import get_db
+from shared.errors import ValidationError, error_response, not_found, success
 from shared.notification_client import notify
 from shared.permissions import ADMIN
 from shared.security import (LOG_SEVERITIES, SERVICES, clean_text, pagination, parse_positive_int,
@@ -92,9 +95,9 @@ def create_log():
 @require_permission("logs:list")
 def get_all_logs():
     limit, offset = pagination(request.args)
-    logs = repo.list_all(limit, offset)
+    logs, total = repo.list_with_total(limit, offset)
     return success("Logs retrieved successfully", [entry.to_dict() for entry in logs],
-                   count=len(logs), total=repo.count(), limit=limit, offset=offset)
+                   count=len(logs), total=total, limit=limit, offset=offset)
 
 
 # GET /logs/search filters logs by user, action, severity, service or date
@@ -173,3 +176,33 @@ def delete_log(log_id):
                           f"(action {entry.action}, severity {entry.severity}, recorded {entry.timestamp})",
               severity="Warning")
     return success("Log deleted successfully", {"log_id": log_id})
+
+
+# calls the health route of another service and says if it is up or down
+def _probe(url):
+    try:
+        resp = requests.get(f"{url}/health", timeout=SERVICE_TIMEOUT_SECONDS)
+        return "up" if resp.ok else f"error:{resp.status_code}"
+    except requests.RequestException:
+        return "down"
+
+
+# GET /status/dependencies checks the database and the other services, gives 503 if one is down
+@bp.route("/status/dependencies", methods=["GET"])
+def dependency_status():
+    deps = {}
+    try:
+        conn = get_db()
+        conn.execute("SELECT 1")
+        conn.close()
+        deps["database"] = "up"
+    except Exception:
+        deps["database"] = "down"
+    # the audit service needs the users and notification services to alert the admins
+    deps["user_service"] = _probe(USER_SERVICE_URL)
+    deps["notification_service"] = _probe(NOTIFICATION_SERVICE_URL)
+
+    if all(v == "up" for v in deps.values()):
+        return success("All dependencies are reachable", {"dependencies": deps})
+    return error_response("One or more required dependencies are unavailable", 503,
+                          {"dependencies": deps})

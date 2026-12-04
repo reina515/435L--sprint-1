@@ -1,0 +1,402 @@
+{
+ "info": {
+  "name": "Reina- Service 5: Audit Logging (Sprint 2)",
+  "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+ },
+ "item": [
+  {
+   "name": "login- admin",
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "type": "text/javascript",
+      "exec": [
+       "pm.test('Status code is 200', function(){ pm.response.to.have.status(200); });",
+       "pm.collectionVariables.set('admin_token', pm.response.json().data.token);"
+      ]
+     }
+    }
+   ],
+   "request": {
+    "method": "POST",
+    "header": [
+     {
+      "key": "Content-Type",
+      "value": "application/json"
+     }
+    ],
+    "url": "{{users_url}}/Reina_Hani/users/login",
+    "body": {
+     "mode": "raw",
+     "raw": "{\n  \"username\": \"admin_reina\",\n  \"password\": \"Str0ng!Pass1\"\n}",
+     "options": {
+      "raw": {
+       "language": "json"
+      }
+     }
+    }
+   }
+  },
+  {
+   "name": "login- analyst",
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "type": "text/javascript",
+      "exec": [
+       "pm.test('Status code is 200', function(){ pm.response.to.have.status(200); });",
+       "pm.collectionVariables.set('analyst_token', pm.response.json().data.token);"
+      ]
+     }
+    }
+   ],
+   "request": {
+    "method": "POST",
+    "header": [
+     {
+      "key": "Content-Type",
+      "value": "application/json"
+     }
+    ],
+    "url": "{{users_url}}/Reina_Hani/users/login",
+    "body": {
+     "mode": "raw",
+     "raw": "{\n  \"username\": \"analyst_demo\",\n  \"password\": \"Str0ng!Pass1\"\n}",
+     "options": {
+      "raw": {
+       "language": "json"
+      }
+     }
+    }
+   }
+  },
+  {
+   "name": "login- employee",
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "type": "text/javascript",
+      "exec": [
+       "pm.test('Status code is 200', function(){ pm.response.to.have.status(200); });",
+       "pm.collectionVariables.set('employee_token', pm.response.json().data.token);"
+      ]
+     }
+    }
+   ],
+   "request": {
+    "method": "POST",
+    "header": [
+     {
+      "key": "Content-Type",
+      "value": "application/json"
+     }
+    ],
+    "url": "{{users_url}}/Reina_Hani/users/login",
+    "body": {
+     "mode": "raw",
+     "raw": "{\n  \"username\": \"employee_demo\",\n  \"password\": \"Str0ng!Pass1\"\n}",
+     "options": {
+      "raw": {
+       "language": "json"
+      }
+     }
+    }
+   }
+  },
+  {
+   "name": "login- auditor",
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "type": "text/javascript",
+      "exec": [
+       "pm.test('Status code is 200', function(){ pm.response.to.have.status(200); });",
+       "pm.collectionVariables.set('auditor_token', pm.response.json().data.token);"
+      ]
+     }
+    }
+   ],
+   "request": {
+    "method": "POST",
+    "header": [
+     {
+      "key": "Content-Type",
+      "value": "application/json"
+     }
+    ],
+    "url": "{{users_url}}/Reina_Hani/users/login",
+    "body": {
+     "mode": "raw",
+     "raw": "{\n  \"username\": \"auditor_demo\",\n  \"password\": \"Str0ng!Pass1\"\n}",
+     "options": {
+      "raw": {
+       "language": "json"
+      }
+     }
+    }
+   }
+  },
+  {
+   "name": "admin create log (201)",
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "type": "text/javascript",
+      "exec": [
+       "pm.test('Status code is 201', function(){ pm.response.to.have.status(201); });"
+      ]
+     }
+    }
+   ],
+   "request": {
+    "method": "POST",
+    "header": [
+     {
+      "key": "Authorization",
+      "value": "Bearer {{admin_token}}"
+     },
+     {
+      "key": "Content-Type",
+      "value": "application/json"
+     }
+    ],
+    "url": "{{audit_url}}/Reina_Hani/logs",
+    "body": {
+     "mode": "raw",
+     "raw": "{\n  \"user_id\": 1,\n  \"action\": \"POSTMAN_DEMO\",\n  \"description\": \"Sprint 2 status code demo\",\n  \"severity\": \"Information\",\n  \"related_service\": \"Users\"\n}",
+     "options": {
+      "raw": {
+       "language": "json"
+      }
+     }
+    }
+   }
+  },
+  {
+   "name": "get all logs admin (200)",
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "type": "text/javascript",
+      "exec": [
+       "pm.test('Status code is 200', function(){ pm.response.to.have.status(200); });"
+      ]
+     }
+    }
+   ],
+   "request": {
+    "method": "GET",
+    "header": [
+     {
+      "key": "Authorization",
+      "value": "Bearer {{admin_token}}"
+     }
+    ],
+    "url": "{{audit_url}}/Reina_Hani/logs"
+   }
+  },
+  {
+   "name": "create log- invalid severity (400)",
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "type": "text/javascript",
+      "exec": [
+       "pm.test('Status code is 400', function(){ pm.response.to.have.status(400); });"
+      ]
+     }
+    }
+   ],
+   "request": {
+    "method": "POST",
+    "header": [
+     {
+      "key": "Authorization",
+      "value": "Bearer {{admin_token}}"
+     },
+     {
+      "key": "Content-Type",
+      "value": "application/json"
+     }
+    ],
+    "url": "{{audit_url}}/Reina_Hani/logs",
+    "body": {
+     "mode": "raw",
+     "raw": "{\n  \"user_id\": 1,\n  \"action\": \"POSTMAN_DEMO\",\n  \"description\": \"bad severity\",\n  \"severity\": \"Banana\",\n  \"related_service\": \"Users\"\n}",
+     "options": {
+      "raw": {
+       "language": "json"
+      }
+     }
+    }
+   }
+  },
+  {
+   "name": "get all logs no token (401)",
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "type": "text/javascript",
+      "exec": [
+       "pm.test('Status code is 401', function(){ pm.response.to.have.status(401); });"
+      ]
+     }
+    }
+   ],
+   "request": {
+    "method": "GET",
+    "header": [],
+    "url": "{{audit_url}}/Reina_Hani/logs"
+   }
+  },
+  {
+   "name": "get all logs employee (403)",
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "type": "text/javascript",
+      "exec": [
+       "pm.test('Status code is 403', function(){ pm.response.to.have.status(403); });"
+      ]
+     }
+    }
+   ],
+   "request": {
+    "method": "GET",
+    "header": [
+     {
+      "key": "Authorization",
+      "value": "Bearer {{employee_token}}"
+     }
+    ],
+    "url": "{{audit_url}}/Reina_Hani/logs"
+   }
+  },
+  {
+   "name": "get specific log not found (404)",
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "type": "text/javascript",
+      "exec": [
+       "pm.test('Status code is 404', function(){ pm.response.to.have.status(404); });"
+      ]
+     }
+    }
+   ],
+   "request": {
+    "method": "GET",
+    "header": [
+     {
+      "key": "Authorization",
+      "value": "Bearer {{admin_token}}"
+     }
+    ],
+    "url": "{{audit_url}}/Reina_Hani/logs/99999"
+   }
+  },
+  {
+   "name": "dependency status - dependency down (503)",
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "type": "text/javascript",
+      "exec": [
+       "pm.test('Status code is 503', function(){ pm.response.to.have.status(503); });"
+      ]
+     }
+    }
+   ],
+   "request": {
+    "method": "GET",
+    "header": [],
+    "url": "{{audit_url}}/Reina_Hani/status/dependencies"
+   }
+  },
+  {
+   "name": "get all logs - database error (500)",
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "type": "text/javascript",
+      "exec": [
+       "pm.test('Status code is 500', function(){ pm.response.to.have.status(500); });"
+      ]
+     }
+    }
+   ],
+   "request": {
+    "method": "GET",
+    "header": [
+     {
+      "key": "Authorization",
+      "value": "Bearer {{admin_token}}"
+     }
+    ],
+    "url": "{{audit_url}}/Reina_Hani/logs"
+   }
+  },
+  {
+   "name": "search logs by username - indexed query (200)",
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "type": "text/javascript",
+      "exec": [
+       "pm.test('Status code is 200', function(){ pm.response.to.have.status(200); });"
+      ]
+     }
+    }
+   ],
+   "request": {
+    "method": "GET",
+    "header": [
+     {
+      "key": "Authorization",
+      "value": "Bearer {{admin_token}}"
+     }
+    ],
+    "url": "{{audit_url}}/Reina_Hani/logs/search?user=admin_reina"
+   }
+  }
+ ],
+ "variable": [
+  {
+   "key": "users_url",
+   "value": "http://127.0.0.1:5001"
+  },
+  {
+   "key": "admin_token",
+   "value": ""
+  },
+  {
+   "key": "analyst_token",
+   "value": ""
+  },
+  {
+   "key": "employee_token",
+   "value": ""
+  },
+  {
+   "key": "auditor_token",
+   "value": ""
+  },
+  {
+   "key": "audit_url",
+   "value": "http://127.0.0.1:5005"
+  }
+ ]
+}

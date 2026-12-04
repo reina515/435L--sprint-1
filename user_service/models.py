@@ -1,4 +1,12 @@
+from functools import lru_cache
+
 from shared.security import crypto
+
+
+# remembers decrypted emails so the same one is not decrypted again every time
+@lru_cache(maxsize=8192)
+def _decrypt_cached(token):
+    return crypto.decrypt(token)
 
 
 class User:
@@ -7,7 +15,7 @@ class User:
         self.user_id = row["user_id"]
         self.full_name = row["full_name"]
         self.username = row["username"]
-        self.email = crypto.decrypt(row["email_encrypted"])
+        self.email = _decrypt_cached(row["email_encrypted"])
         self.password_hash = row["password_hash"]
         self.department = row["department"]
         self.role = row["role"]

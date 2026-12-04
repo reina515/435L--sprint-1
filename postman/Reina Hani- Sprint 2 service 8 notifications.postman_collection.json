@@ -1,0 +1,595 @@
+{
+ "info": {
+  "name": "Reina- service 8: notifications (Sprint 2)",
+  "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+ },
+ "item": [
+  {
+   "name": "login- admin",
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "type": "text/javascript",
+      "exec": [
+       "pm.test('Status code is 200', function(){ pm.response.to.have.status(200); });",
+       "pm.collectionVariables.set('admin_token', pm.response.json().data.token);"
+      ]
+     }
+    }
+   ],
+   "request": {
+    "method": "POST",
+    "header": [
+     {
+      "key": "Content-Type",
+      "value": "application/json"
+     }
+    ],
+    "url": "{{users_url}}/Reina_Hani/users/login",
+    "body": {
+     "mode": "raw",
+     "raw": "{\n  \"username\": \"admin_reina\",\n  \"password\": \"Str0ng!Pass1\"\n}",
+     "options": {
+      "raw": {
+       "language": "json"
+      }
+     }
+    }
+   }
+  },
+  {
+   "name": "login- analyst",
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "type": "text/javascript",
+      "exec": [
+       "pm.test('Status code is 200', function(){ pm.response.to.have.status(200); });",
+       "pm.collectionVariables.set('analyst_token', pm.response.json().data.token);"
+      ]
+     }
+    }
+   ],
+   "request": {
+    "method": "POST",
+    "header": [
+     {
+      "key": "Content-Type",
+      "value": "application/json"
+     }
+    ],
+    "url": "{{users_url}}/Reina_Hani/users/login",
+    "body": {
+     "mode": "raw",
+     "raw": "{\n  \"username\": \"analyst_demo\",\n  \"password\": \"Str0ng!Pass1\"\n}",
+     "options": {
+      "raw": {
+       "language": "json"
+      }
+     }
+    }
+   }
+  },
+  {
+   "name": "login- employee",
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "type": "text/javascript",
+      "exec": [
+       "pm.test('Status code is 200', function(){ pm.response.to.have.status(200); });",
+       "pm.collectionVariables.set('employee_token', pm.response.json().data.token);"
+      ]
+     }
+    }
+   ],
+   "request": {
+    "method": "POST",
+    "header": [
+     {
+      "key": "Content-Type",
+      "value": "application/json"
+     }
+    ],
+    "url": "{{users_url}}/Reina_Hani/users/login",
+    "body": {
+     "mode": "raw",
+     "raw": "{\n  \"username\": \"employee_demo\",\n  \"password\": \"Str0ng!Pass1\"\n}",
+     "options": {
+      "raw": {
+       "language": "json"
+      }
+     }
+    }
+   }
+  },
+  {
+   "name": "login- auditor",
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "type": "text/javascript",
+      "exec": [
+       "pm.test('Status code is 200', function(){ pm.response.to.have.status(200); });",
+       "pm.collectionVariables.set('auditor_token', pm.response.json().data.token);"
+      ]
+     }
+    }
+   ],
+   "request": {
+    "method": "POST",
+    "header": [
+     {
+      "key": "Content-Type",
+      "value": "application/json"
+     }
+    ],
+    "url": "{{users_url}}/Reina_Hani/users/login",
+    "body": {
+     "mode": "raw",
+     "raw": "{\n  \"username\": \"auditor_demo\",\n  \"password\": \"Str0ng!Pass1\"\n}",
+     "options": {
+      "raw": {
+       "language": "json"
+      }
+     }
+    }
+   }
+  },
+  {
+   "name": "create notification - security alert (201)",
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "type": "text/javascript",
+      "exec": [
+       "pm.test('Status code is 201', function(){ pm.response.to.have.status(201); });",
+       "pm.collectionVariables.set('notif_id', pm.response.json().data.notification_id);"
+      ]
+     }
+    }
+   ],
+   "request": {
+    "method": "POST",
+    "header": [
+     {
+      "key": "Authorization",
+      "value": "Bearer {{admin_token}}"
+     },
+     {
+      "key": "Content-Type",
+      "value": "application/json"
+     }
+    ],
+    "url": "{{notif_url}}/Reina_Hani/notifications",
+    "body": {
+     "mode": "raw",
+     "raw": "{\n  \"user_id\": 3,\n  \"title\": \"Sprint 2 demo alert\",\n  \"message\": \"A security event requires your attention.\",\n  \"notification_type\": \"Security Alert\",\n  \"severity\": \"High\"\n}",
+     "options": {
+      "raw": {
+       "language": "json"
+      }
+     }
+    }
+   }
+  },
+  {
+   "name": "create notification invalid type (400)",
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "type": "text/javascript",
+      "exec": [
+       "pm.test('Status code is 400', function(){ pm.response.to.have.status(400); });"
+      ]
+     }
+    }
+   ],
+   "request": {
+    "method": "POST",
+    "header": [
+     {
+      "key": "Authorization",
+      "value": "Bearer {{admin_token}}"
+     },
+     {
+      "key": "Content-Type",
+      "value": "application/json"
+     }
+    ],
+    "url": "{{notif_url}}/Reina_Hani/notifications",
+    "body": {
+     "mode": "raw",
+     "raw": "{\n  \"user_id\": 3,\n  \"title\": \"Bad type\",\n  \"message\": \"x\",\n  \"notification_type\": \"Nonsense\",\n  \"severity\": \"High\"\n}",
+     "options": {
+      "raw": {
+       "language": "json"
+      }
+     }
+    }
+   }
+  },
+  {
+   "name": "create notification no token (401)",
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "type": "text/javascript",
+      "exec": [
+       "pm.test('Status code is 401', function(){ pm.response.to.have.status(401); });"
+      ]
+     }
+    }
+   ],
+   "request": {
+    "method": "POST",
+    "header": [
+     {
+      "key": "Content-Type",
+      "value": "application/json"
+     }
+    ],
+    "url": "{{notif_url}}/Reina_Hani/notifications",
+    "body": {
+     "mode": "raw",
+     "raw": "{\n  \"user_id\": 3,\n  \"title\": \"No token\",\n  \"message\": \"x\",\n  \"notification_type\": \"Security Alert\",\n  \"severity\": \"High\"\n}",
+     "options": {
+      "raw": {
+       "language": "json"
+      }
+     }
+    }
+   }
+  },
+  {
+   "name": "create notification employee token (403)",
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "type": "text/javascript",
+      "exec": [
+       "pm.test('Status code is 403', function(){ pm.response.to.have.status(403); });"
+      ]
+     }
+    }
+   ],
+   "request": {
+    "method": "POST",
+    "header": [
+     {
+      "key": "Authorization",
+      "value": "Bearer {{employee_token}}"
+     },
+     {
+      "key": "Content-Type",
+      "value": "application/json"
+     }
+    ],
+    "url": "{{notif_url}}/Reina_Hani/notifications",
+    "body": {
+     "mode": "raw",
+     "raw": "{\n  \"user_id\": 3,\n  \"title\": \"Not allowed\",\n  \"message\": \"x\",\n  \"notification_type\": \"Security Alert\",\n  \"severity\": \"High\"\n}",
+     "options": {
+      "raw": {
+       "language": "json"
+      }
+     }
+    }
+   }
+  },
+  {
+   "name": "get notification not found (404)",
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "type": "text/javascript",
+      "exec": [
+       "pm.test('Status code is 404', function(){ pm.response.to.have.status(404); });"
+      ]
+     }
+    }
+   ],
+   "request": {
+    "method": "GET",
+    "header": [
+     {
+      "key": "Authorization",
+      "value": "Bearer {{admin_token}}"
+     }
+    ],
+    "url": "{{notif_url}}/Reina_Hani/notifications/99999"
+   }
+  },
+  {
+   "name": "create notification - users service down (503)",
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "type": "text/javascript",
+      "exec": [
+       "pm.test('Status code is 503', function(){ pm.response.to.have.status(503); });"
+      ]
+     }
+    }
+   ],
+   "request": {
+    "method": "POST",
+    "header": [
+     {
+      "key": "Authorization",
+      "value": "Bearer {{admin_token}}"
+     },
+     {
+      "key": "Content-Type",
+      "value": "application/json"
+     }
+    ],
+    "url": "{{notif_url}}/Reina_Hani/notifications",
+    "body": {
+     "mode": "raw",
+     "raw": "{\n  \"user_id\": 3,\n  \"title\": \"Users down\",\n  \"message\": \"x\",\n  \"notification_type\": \"Security Alert\",\n  \"severity\": \"High\"\n}",
+     "options": {
+      "raw": {
+       "language": "json"
+      }
+     }
+    }
+   }
+  },
+  {
+   "name": "delivery history - database error (500)",
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "type": "text/javascript",
+      "exec": [
+       "pm.test('Status code is 500', function(){ pm.response.to.have.status(500); });"
+      ]
+     }
+    }
+   ],
+   "request": {
+    "method": "GET",
+    "header": [
+     {
+      "key": "Authorization",
+      "value": "Bearer {{admin_token}}"
+     }
+    ],
+    "url": "{{notif_url}}/Reina_Hani/notifications/{{notif_id}}/deliveries"
+   }
+  },
+  {
+   "name": "dependency status - dependency down (503)",
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "type": "text/javascript",
+      "exec": [
+       "pm.test('Status code is 503', function(){ pm.response.to.have.status(503); });"
+      ]
+     }
+    }
+   ],
+   "request": {
+    "method": "GET",
+    "header": [],
+    "url": "{{notif_url}}/Reina_Hani/status/dependencies"
+   }
+  },
+  {
+   "name": "dispatch notification - sent via provider (201)",
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "type": "text/javascript",
+      "exec": [
+       "pm.test('Status code is 201', function(){ pm.response.to.have.status(201); });"
+      ]
+     }
+    }
+   ],
+   "request": {
+    "method": "POST",
+    "header": [
+     {
+      "key": "Authorization",
+      "value": "Bearer {{admin_token}}"
+     },
+     {
+      "key": "Content-Type",
+      "value": "application/json"
+     }
+    ],
+    "url": "{{notif_url}}/Reina_Hani/notifications/{{notif_id}}/dispatch",
+    "body": {
+     "mode": "raw",
+     "raw": "{\n  \"destination\": \"employee_demo@aub.edu.lb\"\n}",
+     "options": {
+      "raw": {
+       "language": "json"
+      }
+     }
+    }
+   }
+  },
+  {
+   "name": "dispatch notification - provider failure (200)",
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "type": "text/javascript",
+      "exec": [
+       "pm.test('Status code is 200', function(){ pm.response.to.have.status(200); });"
+      ]
+     }
+    }
+   ],
+   "request": {
+    "method": "POST",
+    "header": [
+     {
+      "key": "Authorization",
+      "value": "Bearer {{admin_token}}"
+     },
+     {
+      "key": "Content-Type",
+      "value": "application/json"
+     }
+    ],
+    "url": "{{notif_url}}/Reina_Hani/notifications/{{notif_id}}/dispatch",
+    "body": {
+     "mode": "raw",
+     "raw": "{\n  \"destination\": \"fail@aub.edu.lb\"\n}",
+     "options": {
+      "raw": {
+       "language": "json"
+      }
+     }
+    }
+   }
+  },
+  {
+   "name": "get delivery history",
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "type": "text/javascript",
+      "exec": [
+       "pm.test('Status code is 200', function(){ pm.response.to.have.status(200); });"
+      ]
+     }
+    }
+   ],
+   "request": {
+    "method": "GET",
+    "header": [
+     {
+      "key": "Authorization",
+      "value": "Bearer {{admin_token}}"
+     }
+    ],
+    "url": "{{notif_url}}/Reina_Hani/notifications/{{notif_id}}/deliveries"
+   }
+  },
+  {
+   "name": "dispatch notification not found (404)",
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "type": "text/javascript",
+      "exec": [
+       "pm.test('Status code is 404', function(){ pm.response.to.have.status(404); });"
+      ]
+     }
+    }
+   ],
+   "request": {
+    "method": "POST",
+    "header": [
+     {
+      "key": "Authorization",
+      "value": "Bearer {{admin_token}}"
+     },
+     {
+      "key": "Content-Type",
+      "value": "application/json"
+     }
+    ],
+    "url": "{{notif_url}}/Reina_Hani/notifications/99999/dispatch",
+    "body": {
+     "mode": "raw",
+     "raw": "{}",
+     "options": {
+      "raw": {
+       "language": "json"
+      }
+     }
+    }
+   }
+  },
+  {
+   "name": "dispatch notification employee token (403)",
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "type": "text/javascript",
+      "exec": [
+       "pm.test('Status code is 403', function(){ pm.response.to.have.status(403); });"
+      ]
+     }
+    }
+   ],
+   "request": {
+    "method": "POST",
+    "header": [
+     {
+      "key": "Authorization",
+      "value": "Bearer {{employee_token}}"
+     },
+     {
+      "key": "Content-Type",
+      "value": "application/json"
+     }
+    ],
+    "url": "{{notif_url}}/Reina_Hani/notifications/{{notif_id}}/dispatch",
+    "body": {
+     "mode": "raw",
+     "raw": "{}",
+     "options": {
+      "raw": {
+       "language": "json"
+      }
+     }
+    }
+   }
+  }
+ ],
+ "variable": [
+  {
+   "key": "users_url",
+   "value": "http://127.0.0.1:5001"
+  },
+  {
+   "key": "admin_token",
+   "value": ""
+  },
+  {
+   "key": "analyst_token",
+   "value": ""
+  },
+  {
+   "key": "employee_token",
+   "value": ""
+  },
+  {
+   "key": "auditor_token",
+   "value": ""
+  },
+  {
+   "key": "notif_url",
+   "value": "http://127.0.0.1:5008"
+  },
+  {
+   "key": "notif_id",
+   "value": "1"
+  }
+ ]
+}

@@ -1,13 +1,30 @@
+# end to end tests, the services must be running with DATABASE_PATH set to a test copy of the database
 import os
 import sqlite3
 import sys
 import time
 import uuid
 
+import pytest
 import requests
 
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
-from shared.config import (AUDIT_SERVICE_URL as AUDIT, DATABASE_PATH,
+_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+sys.path.insert(0, _ROOT)
+
+# the tests only run on a test copy of the database, never on the real security.db
+_REAL_DB = os.path.normcase(os.path.realpath(os.path.join(_ROOT, "database", "security.db")))
+_ENV_DB = os.environ.get("DATABASE_PATH", "").strip()
+if not _ENV_DB:
+    pytest.skip("end-to-end tests skipped: set DATABASE_PATH to a throw-away database "
+                "(and start the services with the same DATABASE_PATH) to run them",
+                allow_module_level=True)
+DATABASE_PATH = _ENV_DB if os.path.isabs(_ENV_DB) else os.path.join(_ROOT, _ENV_DB)
+if os.path.normcase(os.path.realpath(DATABASE_PATH)) == _REAL_DB:
+    pytest.skip("end-to-end tests refuse to run against the real database/security.db; "
+                "point DATABASE_PATH at a throw-away copy", allow_module_level=True)
+SCHEMA_PATH = os.path.join(_ROOT, "database", "schema.sql")
+
+from shared.config import (AUDIT_SERVICE_URL as AUDIT,
                            NOTIFICATION_SERVICE_URL as NOTIF, SERVICE_API_KEY,
                            USER_SERVICE_URL as USERS, USE_HTTPS, SSL_CERT_FILE,
                            ROUTE_PREFIX)
@@ -445,13 +462,23 @@ def test_delete_user_keeps_logs():
 # editing a log directly in the database should show TAMPERED
 def test_tampering_detected():
     conn = sqlite3.connect(DATABASE_PATH)
-    lid = conn.execute("SELECT MAX(log_id) FROM logs").fetchone()[0]
-    conn.execute("DROP TRIGGER logs_are_immutable")
-    conn.execute("UPDATE logs SET severity = 'Information', action = 'NOTHING_HAPPENED' WHERE log_id = ?", (lid,))
-    conn.commit()
-    conn.close()
-    r = requests.get(f"{AUDIT}/logs/{lid}", headers=H("admin"))
-    assert r.json()["data"]["integrity"] == "TAMPERED"
-    from shared.db import init_db
-    init_db()
-    assert requests.delete(f"{AUDIT}/logs/{lid}", headers=H("admin")).status_code == 200
+    try:
+        lid = conn.execute("SELECT MAX(log_id) FROM logs").fetchone()[0]
+        conn.execute("DROP TRIGGER logs_are_immutable")
+        conn.execute("UPDATE logs SET severity = 'Information', action = 'NOTHING_HAPPENED' WHERE log_id = ?", (lid,))
+        conn.commit()
+    finally:
+        conn.close()
+    try:
+        r = requests.get(f"{AUDIT}/logs/{lid}", headers=H("admin"))
+        assert r.json()["data"]["integrity"] == "TAMPERED"
+        assert requests.delete(f"{AUDIT}/logs/{lid}", headers=H("admin")).status_code == 200
+    finally:
+        conn = sqlite3.connect(DATABASE_PATH)
+        try:
+            # put the logs trigger back on the same database
+            with open(SCHEMA_PATH, encoding="utf-8") as f:
+                conn.executescript(f.read())
+            conn.commit()
+        finally:
+            conn.close()

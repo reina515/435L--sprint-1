@@ -9,6 +9,7 @@
 # Hayam Itani: incident-service (5003), threat-service (5004), playbook-service (5009),
 #              threat-feed (5010, mock outside feed for the threat service).
 # Hamed Bou Saleh: asset-service (5002), report-service (5006), vulnerability-service (5007).
+# Reina Hani: user-service (5001), audit-service (5005), notification-service (5008).
 # The other services join the same way: one block each, same network and volume.
 
 name: security-system                                    # prefix of the network and volume names
@@ -219,6 +220,88 @@ services:
       ASSET_SERVICE_URL: http://asset-service:5002
     ports:
       - "5007:5007"
+    volumes:
+      - security-data:/app/data
+      - security-logs:/app/logs
+    networks:
+      - security-network
+
+  # Sprint 2 (Reina Hani): users, audit logging and notification services
+  user-service:
+    build:
+      context: .
+      dockerfile: user_service/Dockerfile
+    image: user-service
+    container_name: user-service
+    user: "10001:10001"
+    depends_on:
+      volume-init:
+        condition: service_completed_successfully
+      db-setup:
+        condition: service_completed_successfully
+    env_file: .env
+    environment:
+      HOST: 0.0.0.0
+      DATABASE_PATH: /app/data/security.db
+      USER_SERVICE_URL: http://user-service:5001
+      AUDIT_SERVICE_URL: http://audit-service:5005
+      NOTIFICATION_SERVICE_URL: http://notification-service:5008
+    ports:
+      - "5001:5001"
+    volumes:
+      - security-data:/app/data
+      - security-logs:/app/logs
+    networks:
+      - security-network
+
+  audit-service:
+    build:
+      context: .
+      dockerfile: audit_service/Dockerfile
+    image: audit-service
+    container_name: audit-service
+    user: "10001:10001"
+    depends_on:
+      volume-init:
+        condition: service_completed_successfully
+      db-setup:
+        condition: service_completed_successfully
+    env_file: .env
+    environment:
+      HOST: 0.0.0.0
+      DATABASE_PATH: /app/data/security.db
+      USER_SERVICE_URL: http://user-service:5001
+      AUDIT_SERVICE_URL: http://audit-service:5005
+      NOTIFICATION_SERVICE_URL: http://notification-service:5008
+    ports:
+      - "5005:5005"
+    volumes:
+      - security-data:/app/data
+      - security-logs:/app/logs
+    networks:
+      - security-network
+
+  notification-service:
+    build:
+      context: .
+      dockerfile: notification_service/Dockerfile
+    image: notification-service
+    container_name: notification-service
+    user: "10001:10001"
+    depends_on:
+      volume-init:
+        condition: service_completed_successfully
+      db-setup:
+        condition: service_completed_successfully
+    env_file: .env
+    environment:
+      HOST: 0.0.0.0
+      DATABASE_PATH: /app/data/security.db
+      USER_SERVICE_URL: http://user-service:5001
+      AUDIT_SERVICE_URL: http://audit-service:5005
+      NOTIFICATION_SERVICE_URL: http://notification-service:5008
+    ports:
+      - "5008:5008"
     volumes:
       - security-data:/app/data
       - security-logs:/app/logs
