@@ -1,0 +1,49 @@
+Service: asset_service | variant: current | tool: memory_profiler
+Python 3.13.7 on macOS-26.5.2-arm64-arm-64bit-Mach-O
+Workload: 60 iterations of asset_workload against a seeded SQLite DB {'assets': 30000, 'vulnerabilities': 30000, 'incidents': 10000, 'threats': 5000, 'logs': 20000}
+------------------------------------------------------------------------------
+memory before workload :     60.0 MiB
+peak during workload   :     60.4 MiB
+increase at peak       :      0.4 MiB
+samples taken          : 60 (every 20 ms)
+
+== line-by-line memory of the main query function ==
+Filename: /Users/hamedbousaleh/Downloads/Hamed_Sprint2_Project/asset_service/repository.py
+
+Line #    Mem usage    Increment  Occurrences   Line Contents
+=============================================================
+    75     60.5 MiB     60.5 MiB          12       def search(self, filters, limit, offset):
+    76                                                 # name and department are partial matches (LIKE), the rest have to match exactly.
+    77                                                 # this is also used for "get all assets" by passing an empty filters dict
+    78     60.5 MiB      0.0 MiB          12           where, params = [], []
+    79     60.5 MiB      0.0 MiB          36           for column in ("asset_name", "department"):
+    80     60.5 MiB      0.0 MiB          24               if column in filters:
+    81                                                         # escape % and _ so they are treated as normal characters and not wildcards
+    82     60.5 MiB      0.0 MiB           9                   escaped = filters[column].replace("\\", "\\\\").replace(
+    83     60.5 MiB      0.0 MiB           6                       "%", "\\%").replace("_", "\\_")
+    84     60.5 MiB      0.0 MiB           3                   where.append(f"{column} LIKE ? ESCAPE '\\'")
+    85     60.5 MiB      0.0 MiB           3                   params.append(f"%{escaped}%")
+    86     60.5 MiB      0.0 MiB          48           for column in ("asset_type", "ip_address", "criticality_level"):
+    87     60.5 MiB      0.0 MiB          36               if column in filters:
+    88     60.5 MiB      0.0 MiB          12                   where.append(f"{column} = ?")
+    89     60.5 MiB      0.0 MiB          12                   params.append(filters[column])
+    90                                                 # if there are no filters "1=1" just matches every row
+    91     60.5 MiB      0.0 MiB          12           clause = " AND ".join(where) if where else "1=1"
+    92     60.5 MiB      0.0 MiB          12           conn = get_db()
+    93     60.5 MiB      0.0 MiB          12           try:
+    94     60.5 MiB      0.0 MiB          36               rows = conn.execute(
+    95     60.5 MiB     -0.2 MiB          12                   f"SELECT * FROM assets WHERE {clause} ORDER BY asset_id LIMIT ? OFFSET ?",
+    96     60.5 MiB      0.0 MiB          24                   params + [limit, offset]).fetchall()
+    97                                                     # total is the count without the limit, so the client knows how many exist overall.
+    98                                                     # Sprint II: when this is the first page and it is not full, we already know the total,
+    99                                                     # so the second query (a full COUNT over the matching rows) is skipped
+   100     60.5 MiB      0.0 MiB          12               if offset == 0 and len(rows) < limit:
+   101     60.5 MiB      0.0 MiB           3                   total = len(rows)
+   102                                                     else:
+   103     60.5 MiB      0.0 MiB          27                   total = conn.execute(
+   104     60.5 MiB      0.0 MiB          18                       f"SELECT COUNT(*) FROM assets WHERE {clause}", params).fetchone()[0]
+   105     60.5 MiB      0.0 MiB         765               return [Asset(r) for r in rows], total
+   106                                                 finally:
+   107     60.5 MiB     -0.2 MiB          12               conn.close()
+
+

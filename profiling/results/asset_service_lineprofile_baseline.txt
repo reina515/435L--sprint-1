@@ -1,0 +1,64 @@
+Service: asset_service | variant: baseline | tool: line_profiler (time in ms)
+Python 3.13.7 on macOS-26.5.2-arm64-arm-64bit-Mach-O
+Workload: 60 iterations of asset_workload against a seeded SQLite DB {'assets': 30000, 'vulnerabilities': 30000, 'incidents': 10000, 'threats': 5000, 'logs': 20000}
+------------------------------------------------------------------------------
+Timer unit: 0.001 s
+
+Total time: 0.688746 s
+File: /Users/hamedbousaleh/Downloads/Hamed_Sprint2_Project/profiling/baseline/asset_service_repository.py
+Function: AssetRepository.search at line 74
+
+Line #      Hits         Time  Per Hit   % Time  Line Contents
+==============================================================
+    74                                               def search(self, filters, limit, offset):
+    75                                                   # name and department are partial matches (LIKE), the rest have to match exactly.
+    76                                                   # this is also used for "get all assets" by passing an empty filters dict
+    77       240          0.1      0.0      0.0          where, params = [], []
+    78       720          0.2      0.0      0.0          for column in ("asset_name", "department"):
+    79       480          0.1      0.0      0.0              if column in filters:
+    80                                                           # escape % and _ so they are treated as normal characters and not wildcards
+    81       180          0.1      0.0      0.0                  escaped = filters[column].replace("\\", "\\\\").replace(
+    82       120          0.0      0.0      0.0                      "%", "\\%").replace("_", "\\_")
+    83        60          0.0      0.0      0.0                  where.append(f"{column} LIKE ? ESCAPE '\\'")
+    84        60          0.0      0.0      0.0                  params.append(f"%{escaped}%")
+    85       960          0.2      0.0      0.0          for column in ("asset_type", "ip_address", "criticality_level"):
+    86       720          0.1      0.0      0.0              if column in filters:
+    87       240          0.1      0.0      0.0                  where.append(f"{column} = ?")
+    88       240          0.1      0.0      0.0                  params.append(filters[column])
+    89                                                   # if there are no filters "1=1" just matches every row
+    90       240          0.1      0.0      0.0          clause = " AND ".join(where) if where else "1=1"
+    91       240         14.9      0.1      2.2          conn = get_db()
+    92       240          0.0      0.0      0.0          try:
+    93       720        140.7      0.2     20.4              rows = conn.execute(
+    94       240          0.1      0.0      0.0                  f"SELECT * FROM assets WHERE {clause} ORDER BY asset_id LIMIT ? OFFSET ?",
+    95       480         74.5      0.2     10.8                  params + [limit, offset]).fetchall()
+    96                                                       # total is the count without the limit, so the client knows how many exist overall
+    97       720        380.9      0.5     55.3              total = conn.execute(
+    98       480          0.5      0.0      0.1                  f"SELECT COUNT(*) FROM assets WHERE {clause}", params).fetchone()[0]
+    99       240         34.6      0.1      5.0              return [Asset(r) for r in rows], total
+   100                                                   finally:
+   101       240         41.6      0.2      6.0              conn.close()
+
+Total time: 1.02237 s
+File: /Users/hamedbousaleh/Downloads/Hamed_Sprint2_Project/shared/auth.py
+Function: require_permission.<locals>.decorator.<locals>.wrapper at line 153
+
+Line #      Hits         Time  Per Hit   % Time  Line Contents
+==============================================================
+   153                                                   @wraps(view)
+   154                                                   def wrapper(*args, **kwargs):
+   155       240          0.8      0.0      0.1              g.is_service = False
+   156       240          0.0      0.0      0.0              if allow_service and is_service_request():
+   157                                                           g.is_service, g.current_user, g.scope = True, None, "all"
+   158                                                           return view(*args, **kwargs)
+   159                                           
+   160       240        254.8      1.1     24.9              user, error = authenticate()
+   161       240          0.1      0.0      0.0              if error:
+   162                                                           return error
+   163       240          0.9      0.0      0.1              g.current_user = user
+   164       240          0.3      0.0      0.0              scope = scope_for(user["role"], permission)
+   165       240          0.1      0.0      0.0              if scope is None:
+   166                                                           return deny(permission, user)
+   167       240          0.7      0.0      0.1              g.scope = scope
+   168       240        764.8      3.2     74.8              return view(*args, **kwargs)
+

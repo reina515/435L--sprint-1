@@ -8,17 +8,60 @@
 #
 # Hayam Itani: incident-service (5003), threat-service (5004), playbook-service (5009),
 #              threat-feed (5010, mock outside feed for the threat service).
+# Hamed Bou Saleh: asset-service (5002), report-service (5006), vulnerability-service (5007).
 # The other services join the same way: one block each, same network and volume.
 
 name: security-system                                    # prefix of the network and volume names
 
 services:
+  # one-off job: gives the two volumes to user 10001, so the containers (all run as 10001) can write to them
+  volume-init:
+    image: python:3.12-alpine
+    user: root
+    command: ["sh", "-c", "chown -R 10001:10001 /app/data /app/logs"]
+    volumes:
+      - security-data:/app/data
+      - security-logs:/app/logs
+    restart: "no"
+
+  # one-off job (Hamed Bou Saleh): creates the tables and the test accounts on the volume, then exits
+  db-setup:
+    build:
+      context: .
+      dockerfile: Dockerfile.base
+    image: db-setup
+    container_name: db-setup
+    user: "10001:10001"
+    command: ["sh", "-c", "python database/init_db.py && python database/seed.py"]
+    env_file: .env
+    environment:
+      HOST: 0.0.0.0
+      DATABASE_PATH: /app/data/security.db
+      USER_SERVICE_URL: http://user-service:5001
+      AUDIT_SERVICE_URL: http://audit-service:5005
+      NOTIFICATION_SERVICE_URL: http://notification-service:5008
+    volumes:
+      - security-data:/app/data
+      - security-logs:/app/logs
+    networks:
+      - security-network
+    depends_on:
+      volume-init:
+        condition: service_completed_successfully
+    restart: "no"
+
   incident-service:
     build:
       context: .
       dockerfile: incident_service/Dockerfile
     image: incident-service
     container_name: incident-service
+    user: "10001:10001"
+    depends_on:
+      volume-init:
+        condition: service_completed_successfully
+      db-setup:
+        condition: service_completed_successfully
     env_file: .env                                       # secrets are read at run time, not built into the image
     environment:
       HOST: 0.0.0.0                                      # listen on the container's network, not only inside it
@@ -40,6 +83,12 @@ services:
       dockerfile: threat_service/Dockerfile
     image: threat-service
     container_name: threat-service
+    user: "10001:10001"
+    depends_on:
+      volume-init:
+        condition: service_completed_successfully
+      db-setup:
+        condition: service_completed_successfully
     env_file: .env
     environment:
       HOST: 0.0.0.0
@@ -76,6 +125,12 @@ services:
       dockerfile: playbook_service/Dockerfile
     image: playbook-service
     container_name: playbook-service
+    user: "10001:10001"
+    depends_on:
+      volume-init:
+        condition: service_completed_successfully
+      db-setup:
+        condition: service_completed_successfully
     env_file: .env
     environment:
       HOST: 0.0.0.0
@@ -85,6 +140,85 @@ services:
       NOTIFICATION_SERVICE_URL: http://notification-service:5008
     ports:
       - "5009:5009"
+    volumes:
+      - security-data:/app/data
+      - security-logs:/app/logs
+    networks:
+      - security-network
+  # Sprint 2 (Hamed Bou Saleh): asset, report and vulnerability services
+  asset-service:
+    build:
+      context: .
+      dockerfile: asset_service/Dockerfile
+    image: asset-service
+    container_name: asset-service
+    user: "10001:10001"
+    depends_on:
+      volume-init:
+        condition: service_completed_successfully
+      db-setup:
+        condition: service_completed_successfully
+    env_file: .env
+    environment:
+      HOST: 0.0.0.0
+      DATABASE_PATH: /app/data/security.db
+      USER_SERVICE_URL: http://user-service:5001
+      AUDIT_SERVICE_URL: http://audit-service:5005
+    ports:
+      - "5002:5002"
+    volumes:
+      - security-data:/app/data
+      - security-logs:/app/logs
+    networks:
+      - security-network
+
+  report-service:
+    build:
+      context: .
+      dockerfile: report_service/Dockerfile
+    image: report-service
+    container_name: report-service
+    user: "10001:10001"
+    depends_on:
+      volume-init:
+        condition: service_completed_successfully
+      db-setup:
+        condition: service_completed_successfully
+    env_file: .env
+    environment:
+      HOST: 0.0.0.0
+      DATABASE_PATH: /app/data/security.db
+      USER_SERVICE_URL: http://user-service:5001
+      AUDIT_SERVICE_URL: http://audit-service:5005
+    ports:
+      - "5006:5006"
+    volumes:
+      - security-data:/app/data
+      - security-logs:/app/logs
+    networks:
+      - security-network
+
+  vulnerability-service:
+    build:
+      context: .
+      dockerfile: vulnerability_service/Dockerfile
+    image: vulnerability-service
+    container_name: vulnerability-service
+    user: "10001:10001"
+    depends_on:
+      volume-init:
+        condition: service_completed_successfully
+      db-setup:
+        condition: service_completed_successfully
+    env_file: .env
+    environment:
+      HOST: 0.0.0.0
+      DATABASE_PATH: /app/data/security.db
+      USER_SERVICE_URL: http://user-service:5001
+      AUDIT_SERVICE_URL: http://audit-service:5005
+      ASSET_SERVICE_URL: http://asset-service:5002
+    ports:
+      - "5007:5007"
     volumes:
       - security-data:/app/data
       - security-logs:/app/logs

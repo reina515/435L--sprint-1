@@ -5,7 +5,9 @@ from shared.auth import require_permission
 from shared.errors import ValidationError, conflict, not_found, service_unavailable, success
 from shared.security import (clean_text, pagination, parse_positive_int, reject_unknown_fields,
                              require_fields, require_json_object, validate_choice)
-from shared.user_client import UserServiceUnavailable, get_user
+from shared.ratelimit import rate_limit
+from shared.user_client import UserServiceUnavailable
+from asset_service.user_gateway import get_user
 from asset_service.repository import AssetRepository
 from asset_service.validators import (
     ASSET_STATUSES, ASSET_TYPES, CRITICALITY_LEVELS, validate_ip)
@@ -159,6 +161,7 @@ SEARCH_PARAMS = ["name", "type", "ip",
 
 @bp.route("/assets/search", methods=["GET"])
 @require_permission("assets:search")
+@rate_limit("search")
 def search_assets():
     args = request.args
     # a typo like ?nmae=x should give an error, not quietly return all the assets

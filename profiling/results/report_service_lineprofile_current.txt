@@ -1,0 +1,85 @@
+Service: report_service | variant: current | tool: line_profiler (time in ms)
+Python 3.13.7 on macOS-26.5.2-arm64-arm-64bit-Mach-O
+Workload: 8 iterations of report_workload against a seeded SQLite DB {'assets': 30000, 'vulnerabilities': 30000, 'incidents': 10000, 'threats': 5000, 'logs': 20000}
+------------------------------------------------------------------------------
+Timer unit: 0.001 s
+
+Total time: 0.006743 s
+File: /Users/hamedbousaleh/Downloads/Hamed_Sprint2_Project/report_service/repository.py
+Function: ReportRepository.summary at line 39
+
+Line #      Hits         Time  Per Hit   % Time  Line Contents
+==============================================================
+    39                                               def summary(self):
+    40         8          0.5      0.1      6.9          conn = get_db()
+    41         8          0.0      0.0      0.0          try:
+    42                                                       # one statement, one round trip, every count answered from an index where there is one
+    43        24          5.1      0.2     75.7              row = conn.execute(
+    44         8          0.0      0.0      0.0                  "SELECT (SELECT COUNT(*) FROM users), (SELECT COUNT(*) FROM assets), "
+    45                                                           "(SELECT COUNT(*) FROM incidents WHERE status = 'Open'), "
+    46                                                           "(SELECT COUNT(*) FROM threats WHERE severity = 'Critical'), "
+    47         8          0.0      0.0      0.3                  "(SELECT COUNT(*) FROM vulnerabilities WHERE status = 'Open')").fetchone()
+    48                                                   finally:
+    49         8          1.1      0.1     16.9              conn.close()
+    50        16          0.0      0.0      0.1          return {"users": row[0], "assets": row[1], "open_incidents": row[2],
+    51         8          0.0      0.0      0.0                  "critical_threats": row[3], "open_vulnerabilities": row[4]}
+
+Total time: 0.010468 s
+File: /Users/hamedbousaleh/Downloads/Hamed_Sprint2_Project/report_service/repository.py
+Function: ReportRepository.incidents at line 53
+
+Line #      Hits         Time  Per Hit   % Time  Line Contents
+==============================================================
+    53                                               def incidents(self):
+    54         8          0.5      0.1      4.5          conn = get_db()
+    55         8          0.0      0.0      0.0          try:
+    56         8          5.6      0.7     53.9              by_severity = self._grouped(conn, "incidents", "severity", SEVERITIES)
+    57         8          3.0      0.4     28.6              by_status = self._grouped(conn, "incidents", "status", INCIDENT_STATUSES)
+    58                                                   finally:
+    59         8          1.3      0.2     12.9              conn.close()
+    60         8          0.0      0.0      0.0          return {
+    61         8          0.0      0.0      0.1              "total_incidents": sum(by_severity.values()),
+    62         8          0.0      0.0      0.0              "incidents_by_severity": by_severity,
+    63         8          0.0      0.0      0.0              "incidents_by_status": by_status,
+    64                                                   }
+
+Total time: 0.012569 s
+File: /Users/hamedbousaleh/Downloads/Hamed_Sprint2_Project/report_service/repository.py
+Function: ReportRepository.activity at line 117
+
+Line #      Hits         Time  Per Hit   % Time  Line Contents
+==============================================================
+   117                                               def activity(self):
+   118                                                   # (the login actions are summed in python from the single grouped result below)
+   119         8          0.5      0.1      3.9          conn = get_db()
+   120         8          0.0      0.0      0.0          try:
+   121                                                       # one grouped pass over the logs gives the top actions AND every total we need
+   122        24          8.9      0.4     70.5              per_action = conn.execute(
+   123        16          0.0      0.0      0.4                  "SELECT action, COUNT(*) AS n FROM logs GROUP BY action ORDER BY n DESC, action").fetchall()
+   124                                                   finally:
+   125         8          3.1      0.4     24.9              conn.close()
+   126         8          0.0      0.0      0.1          counts = {r["action"]: r["n"] for r in per_action}
+   127         8          0.0      0.0      0.0          return {
+   128         8          0.0      0.0      0.0              "total_user_activities": sum(counts.values()),
+   129         8          0.0      0.0      0.2              "login_attempts": sum(counts.get(a, 0) for a in LOGIN_ATTEMPT_ACTIONS),
+   130         8          0.0      0.0      0.0              "failed_login_attempts": counts.get("LOGIN_FAILED", 0),
+   131         8          0.0      0.0      0.1              "most_performed_actions": [{"action": r["action"], "count": r["n"]} for r in per_action[:5]],
+   132                                                   }
+
+Total time: 0.041779 s
+File: /Users/hamedbousaleh/Downloads/Hamed_Sprint2_Project/report_service/repository.py
+Function: ReportRepository._grouped at line 28
+
+Line #      Hits         Time  Per Hit   % Time  Line Contents
+==============================================================
+    28                                               def _grouped(self, conn, table, column, expected=None):
+    29       168         14.1      0.1     33.7          rows = conn.execute(
+    30       112         27.6      0.2     66.0              f"SELECT {column}, COUNT(*) FROM {table} GROUP BY {column}").fetchall()
+    31        56          0.1      0.0      0.1          counts = {r[0]: r[1] for r in rows}
+    32        56          0.0      0.0      0.0          if expected:
+    33        40          0.0      0.0      0.1              ordered = {key: counts.pop(key, 0) for key in expected}
+    34                                                       # anything left that wasn't in expected still gets added at the end
+    35        40          0.0      0.0      0.0              ordered.update(counts)
+    36        40          0.0      0.0      0.0              return ordered
+    37        16          0.0      0.0      0.0          return counts
+

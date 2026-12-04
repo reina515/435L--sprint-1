@@ -1,0 +1,29 @@
+Service: report_service | variant: current | tool: memory_profiler
+Python 3.13.7 on macOS-26.5.2-arm64-arm-64bit-Mach-O
+Workload: 8 iterations of report_workload against a seeded SQLite DB {'assets': 30000, 'vulnerabilities': 30000, 'incidents': 10000, 'threats': 5000, 'logs': 20000}
+------------------------------------------------------------------------------
+memory before workload :     68.6 MiB
+peak during workload   :     68.9 MiB
+increase at peak       :      0.3 MiB
+samples taken          : 17 (every 20 ms)
+
+== line-by-line memory of the main query function ==
+Filename: /Users/hamedbousaleh/Downloads/Hamed_Sprint2_Project/report_service/repository.py
+
+Line #    Mem usage    Increment  Occurrences   Line Contents
+=============================================================
+    39     67.9 MiB     67.9 MiB           3       def summary(self):
+    40     67.9 MiB      0.0 MiB           3           conn = get_db()
+    41     67.9 MiB      0.0 MiB           3           try:
+    42                                                     # one statement, one round trip, every count answered from an index where there is one
+    43     67.9 MiB      0.0 MiB           9               row = conn.execute(
+    44     67.9 MiB     -0.0 MiB           3                   "SELECT (SELECT COUNT(*) FROM users), (SELECT COUNT(*) FROM assets), "
+    45                                                         "(SELECT COUNT(*) FROM incidents WHERE status = 'Open'), "
+    46                                                         "(SELECT COUNT(*) FROM threats WHERE severity = 'Critical'), "
+    47     67.9 MiB      0.0 MiB           3                   "(SELECT COUNT(*) FROM vulnerabilities WHERE status = 'Open')").fetchone()
+    48                                                 finally:
+    49     67.9 MiB     -0.0 MiB           3               conn.close()
+    50     67.9 MiB      0.0 MiB           6           return {"users": row[0], "assets": row[1], "open_incidents": row[2],
+    51     67.9 MiB      0.0 MiB           3                   "critical_threats": row[3], "open_vulnerabilities": row[4]}
+
+

@@ -29,7 +29,8 @@ def setup_logging(service_slug):
 
 
 # builds the flask app for a service, registers its routes under /Reina_Hani and adds all the error handlers
-def create_app(service_name, service_slug, blueprint, audit_name, local_audit_writer=None, url_prefix=None):
+def create_app(service_name, service_slug, blueprint, audit_name, local_audit_writer=None, url_prefix=None,
+               dependencies=None):
     setup_logging(service_slug)
     init_db()
     audit_client.configure(audit_name, local_audit_writer)
@@ -106,6 +107,10 @@ def create_app(service_name, service_slug, blueprint, audit_name, local_audit_wr
     @app.route("/health", methods=["GET"])
     def health():
         return {"status": "success", "service": service_name}, 200
+
+    # optimization: /ready, rate limit + circuit breaker handlers, fault injection (see shared/hardening.py)
+    from shared import hardening
+    hardening.install(app, service_name, dependencies)
 
     return app
 

@@ -10,3 +10,10 @@ __pycache__/
 *.pyc
 .venv/
 venv/
+# Sprint II build output
+target/
+.pybuilder/
+.pytest_cache/
+.coverage
+htmlcov/
+profiling/results/*.tmp
