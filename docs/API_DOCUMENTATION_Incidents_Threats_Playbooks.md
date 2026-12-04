@@ -196,7 +196,44 @@ Side effects: `THREAT_UPDATED` log listing each change (e.g. `severity 'Medium' 
 **DELETE** `/threats/{id}` — Auth: Admin only.
 Response **200** `Threat indicator deleted successfully` with `threat_id`, `threat_type`, `threat_value`.
 Errors: 401; 403 (Analyst, logged as `UNAUTHORIZED_ACCESS`); 404.
-Side effects: `THREAT_DELETED` log (Warning).
+Side effects: `THREAT_DELETED` log (Warning). The indicator's feed results (below) are deleted with it.
+
+## 7. Enrich Threat Indicator (Sprint 2 – External Threat-Intelligence Feed)
+**POST** `/threats/{id}/enrich` — Auth: Admin, Analyst. No body.
+Asks the outside threat-intelligence feed about the indicator (`IP Address`, `Domain` or `File Hash`) and stores
+its answer converted to our format. Locally the feed is the mock in `mock_threat_feed/` (port 5010, made-up data).
+```json
+{ "status": "success", "message": "Threat indicator enriched from MockIntel",
+  "data": { "threat": { "threat_id": 1, "threat_value": "203.0.113.66", "severity": "Medium", "...": "..." },
+            "enrichment": { "source": "MockIntel", "found": true, "risk_score": 92, "verdict": "Malicious",
+                            "suggested_severity": "Critical", "categories": ["botnet", "ssh-bruteforce"],
+                            "first_seen": "2025-11-01 00:00:00", "last_seen": "2026-11-28 09:15:00",
+                            "report_count": 41, "retrieved_at": "2026-12-04 10:00:00" } },
+  "data_quality": { "cleaned_fields": [], "ignored_fields": ["comment"] } }
+```
+Risk score → verdict / suggested severity: 90–100 Malicious / Critical, 75–89 Malicious / High,
+40–74 Suspicious / Medium, 0–39 Low risk / Low. The suggestion never changes the stored indicator.
+
+Outside data is treated as untrusted: only known fields are read (free text and unknown fields are dropped and
+listed in `ignored_fields`); bad tags, impossible dates or counts are dropped and listed in `cleaned_fields`; the
+answer must be JSON and at most 64 KB; redirects are not followed; the internal service key is never sent.
+
+| Case | Response |
+|---|---|
+| Feed has no record | 200 `MockIntel has no information about this indicator`, `found: false` (stored) |
+| `Malware Signature` / `Other` | 400 `The threat-intelligence feed only covers IP Address, Domain, File Hash indicators, not ...` |
+| Feed down or slower than `THREAT_FEED_TIMEOUT_SECONDS` (default 3) | 503 `Threat-intelligence feed MockIntel is unavailable: no answer within 3 seconds. Try again later` |
+| Feed sends unusable data (e.g. risk `"very high"`, another indicator) | 502 `Threat-intelligence feed MockIntel sent data that cannot be used: ...` |
+
+Errors also: 400 non-numeric id; 401; 403 Auditor/Employee; 404. Nothing is stored on 502/503.
+Side effects: `THREAT_ENRICHED` log, or `THREAT_FEED_FAILED` (Warning) on 502/503.
+Settings (`.env`, optional): `THREAT_FEED_URL` (default `http://127.0.0.1:5010`), `THREAT_FEED_NAME` (default
+`MockIntel`), `THREAT_FEED_TIMEOUT_SECONDS` (default `3`).
+
+## 8. Retrieve Threat Enrichment (Sprint 2)
+**GET** `/threats/{id}/enrichment` — Auth: Admin, Analyst, Auditor.
+200 with `threat` and `enrichments` (one per feed, newest first); never enriched → 200
+`This indicator has not been enriched yet` and an empty list. 400 non-numeric id; 404.
 
 ---
 

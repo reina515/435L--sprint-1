@@ -9,12 +9,16 @@ Endpoints (all under /hayam-itani, the student's name, e.g. POST /hayam-itani/th
   GET    /threats/{id}     one                  (Admin, Analyst, Auditor)
   PUT    /threats/{id}     update               (Admin)  - description, severity, source only
   DELETE /threats/{id}     delete               (Admin)
+  Sprint 2 enhancement - External Threat-Intelligence Feed (threat_service/feed_client.py):
+  POST   /threats/{id}/enrich       ask the outside feed about the indicator   (Admin, Analyst)
+  GET    /threats/{id}/enrichment   stored feed results                        (Admin, Analyst, Auditor)
 
-Audit logs written: THREAT_CREATED, THREAT_UPDATED, THREAT_DELETED (Warning). Denied requests are
-  logged as UNAUTHORIZED_ACCESS / UNAUTHENTICATED_ACCESS by shared/auth.py.
+Audit logs written: THREAT_CREATED, THREAT_UPDATED, THREAT_DELETED (Warning), THREAT_ENRICHED,
+  THREAT_FEED_FAILED (Warning). Denied requests are logged as UNAUTHORIZED_ACCESS /
+  UNAUTHENTICATED_ACCESS by shared/auth.py.
 Notifications sent: "Threat Alert" to every active analyst when a High or Critical indicator is added.
 Calls to other services: Users (GET /internal/users to find the analysts), Audit (POST /logs),
-  Notifications (POST /notifications).
+  Notifications (POST /notifications), the outside threat-intelligence feed (Sprint 2).
 
 """
 import sqlite3
@@ -24,13 +28,15 @@ from flask import Blueprint, g, request
 from shared.audit_client import log_event
 from shared.auth import require_permission
 from shared.concurrency import run_concurrently
-from shared.errors import ValidationError, bad_request, conflict, not_found, success
+from shared.errors import (ValidationError, bad_request, conflict, error_response, not_found,
+                           service_unavailable, success)
 from shared.notification_client import notify
 from shared.permissions import ANALYST
 from shared.security import (SEVERITIES, clean_text, pagination, parse_positive_int,
                              reject_unknown_fields, require_fields, require_json_object,
                              validate_choice)
 from shared.user_client import UserServiceUnavailable, get_users_by_role
+from threat_service import feed_client
 from threat_service.models import Threat
 from threat_service.repository import ThreatRepository
 from threat_service.validators import validate_threat_value
@@ -272,3 +278,86 @@ def delete_threat(threat_id):
     return success("Threat indicator deleted successfully",
                     {"threat_id": threat_id, "threat_type": threat.threat_type,
                     "threat_value": threat.threat_value})
+
+
+
+# =====================================================================
+# 7. Enrich Threat Indicator from an outside feed - POST /threats/{id}/enrich
+#    Student: Hayam Itani (Sprint 2 enhancement: External Threat-Intelligence Feed)
+# =====================================================================
+@bp.route("/threats/<threat_id>/enrich", methods=["POST"])
+@require_permission("threats:enrich")
+def enrich_threat(threat_id):
+    """Ask the outside threat-intelligence feed about the indicator and store its converted answer.
+
+    The feed's answer is checked and converted by feed_client (see the rules there). It only
+    suggests a severity: the stored indicator itself is never changed by outside data.
+
+    :param threat_id: from the URL; positive integer (else 400)
+    :type threat_id: str
+    :return: 200 threat + enrichment (found false when the feed has no record) | 400 type the feed
+        does not cover | 404 | 502 the feed sent unusable data | 503 the feed is unavailable
+    :rtype: tuple[flask.Response, int]
+    :raises ValidationError: threat_id is not a positive integer (400)
+    """
+    threat_id = parse_positive_int(threat_id, "id")
+    threat = repo.get_by_id(threat_id)
+    if threat is None:
+        return not_found(f"Threat indicator with id {threat_id} not found")
+    if threat.threat_type not in feed_client.SUPPORTED_TYPES:
+        return bad_request(f"The threat-intelligence feed only covers {', '.join(feed_client.SUPPORTED_TYPES)} "
+                           f"indicators, not {threat.threat_type}")
+
+    me = g.current_user
+    feed = feed_client.FEED_NAME
+    try:
+        result = feed_client.lookup(threat.threat_value)
+    except feed_client.FeedUnavailable as exc:
+        log_event(user_id=me["user_id"], action="THREAT_FEED_FAILED",
+                  description=f"Enriching threat #{threat_id} failed: {feed} is unavailable ({exc})",
+                  severity="Warning")
+        return service_unavailable(f"Threat-intelligence feed {feed} is unavailable: {exc}. Try again later")
+    except feed_client.FeedDataInvalid as exc:
+        log_event(user_id=me["user_id"], action="THREAT_FEED_FAILED",
+                  description=f"Enriching threat #{threat_id} failed: {feed} sent unusable data ({exc})",
+                  severity="Warning")
+        return error_response(f"Threat-intelligence feed {feed} sent data that cannot be used: {exc}", 502)
+
+    enrichment = repo.save_enrichment(threat_id, feed, result)
+    found = (f"risk {enrichment.risk_score}/100, {enrichment.verdict}" if result
+             else "no record in the feed")
+    log_event(user_id=me["user_id"], action="THREAT_ENRICHED",
+              description=f"'{me['username']}' enriched threat #{threat_id} from {feed}: {found}",
+              severity="Information")
+    data = {"threat": threat.to_dict(), "enrichment": enrichment.to_dict()}
+    if result is None:
+        return success(f"{feed} has no information about this indicator", data)
+    return success(f"Threat indicator enriched from {feed}", data,
+                   data_quality={"cleaned_fields": result["cleaned_fields"],
+                                 "ignored_fields": result["ignored_fields"]})
+
+
+
+# =====================================================================
+# 8. Retrieve Threat Enrichment - GET /threats/{id}/enrichment
+#    Student: Hayam Itani (Sprint 2 enhancement: External Threat-Intelligence Feed)
+# =====================================================================
+@bp.route("/threats/<threat_id>/enrichment", methods=["GET"])
+@require_permission("threats:view")
+def get_threat_enrichment(threat_id):
+    """The stored feed results for one indicator (one per feed, newest first).
+
+    :param threat_id: from the URL; positive integer (else 400)
+    :type threat_id: str
+    :return: 200 threat + enrichments (empty list when it was never enriched) | 404
+    :rtype: tuple[flask.Response, int]
+    :raises ValidationError: threat_id is not a positive integer (400)
+    """
+    threat_id = parse_positive_int(threat_id, "id")
+    threat = repo.get_by_id(threat_id)
+    if threat is None:
+        return not_found(f"Threat indicator with id {threat_id} not found")
+    enrichments = repo.get_enrichments(threat_id)
+    message = ("Threat enrichment retrieved successfully" if enrichments
+               else "This indicator has not been enriched yet")
+    return success(message, {"threat": threat.to_dict(), "enrichments": [e.to_dict() for e in enrichments]})

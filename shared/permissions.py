@@ -46,6 +46,7 @@ PERMISSIONS = {
     "threats:search":          {ADMIN: ALL, AUDITOR: ALL, ANALYST: ALL},
     "threats:update":          {ADMIN: ALL},
     "threats:delete":          {ADMIN: ALL},
+    "threats:enrich":          {ADMIN: ALL, ANALYST: ALL},   # Sprint 2: External Threat-Intelligence Feed
 
     # ---------------- Service 9: Playbooks and Response----------------
     "playbooks:create":        {ADMIN: ALL},

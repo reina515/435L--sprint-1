@@ -7,10 +7,14 @@ allow-lists in this file, never from the request.
 The table has UNIQUE (threat_type, threat_value), so the database itself blocks duplicates.
 Sprint 2: create, update and delete use RETURNING to give back the row they changed, so the
 routes do not need another SELECT (fewer database connections per request).
+Sprint 2 enhancement (External Threat-Intelligence Feed): save_enrichment / get_enrichments keep the
+latest answer of each outside feed per indicator in threat_enrichments.
 """
+import json
+
 from shared.db import get_db
 from shared.security import utc_now
-from threat_service.models import Threat
+from threat_service.models import Threat, ThreatEnrichment
 
 
 class ThreatRepository:
@@ -160,3 +164,55 @@ class ThreatRepository:
             conn.close()
         return Threat(rows[0]) if rows else None
 
+
+    def save_enrichment(self, threat_id, source, result):
+        """Store the latest answer of one feed about one indicator (replaces the previous one).
+
+        :param threat_id: id of the threat
+        :type threat_id: int
+        :param source: name of the feed
+        :type source: str
+        :param result: the normalised feed result (feed_client.normalise), or None if the feed had
+            no record of the indicator
+        :type result: dict or None
+        :return: the stored enrichment
+        :rtype: ThreatEnrichment
+        """
+        result = result or {}
+        values = (threat_id, source, 1 if result else 0, result.get("risk_score"), result.get("verdict"),
+                  result.get("suggested_severity"), json.dumps(result.get("categories", [])),
+                  result.get("first_seen"), result.get("last_seen"), result.get("report_count"),
+                  result.get("retrieved_at") or utc_now())
+        conn = get_db()
+        try:
+            rows = conn.execute(
+                "INSERT INTO threat_enrichments (threat_id, source, found, risk_score, verdict, "
+                "suggested_severity, categories, first_seen, last_seen, report_count, retrieved_at) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) "
+                "ON CONFLICT (threat_id, source) DO UPDATE SET found = excluded.found, "
+                "risk_score = excluded.risk_score, verdict = excluded.verdict, "
+                "suggested_severity = excluded.suggested_severity, categories = excluded.categories, "
+                "first_seen = excluded.first_seen, last_seen = excluded.last_seen, "
+                "report_count = excluded.report_count, retrieved_at = excluded.retrieved_at "
+                "RETURNING *", values).fetchall()
+            conn.commit()
+        finally:
+            conn.close()
+        return ThreatEnrichment(rows[0])
+
+
+    def get_enrichments(self, threat_id):
+        """All stored feed answers about one indicator, newest first.
+
+        :param threat_id: id of the threat
+        :type threat_id: int
+        :return: the enrichments (empty if it was never enriched)
+        :rtype: list[ThreatEnrichment]
+        """
+        conn = get_db()
+        try:
+            rows = conn.execute("SELECT * FROM threat_enrichments WHERE threat_id = ? "
+                                "ORDER BY retrieved_at DESC, enrichment_id DESC", (threat_id,)).fetchall()
+        finally:
+            conn.close()
+        return [ThreatEnrichment(r) for r in rows]

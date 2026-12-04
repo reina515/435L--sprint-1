@@ -6,7 +6,8 @@
 #   docker compose ps                list the running containers
 #   docker compose down              stop and remove the containers (the volume and its data stay)
 #
-# Hayam Itani: incident-service (5003), threat-service (5004), playbook-service (5009).
+# Hayam Itani: incident-service (5003), threat-service (5004), playbook-service (5009),
+#              threat-feed (5010, mock outside feed for the threat service).
 # The other services join the same way: one block each, same network and volume.
 
 name: security-system                                    # prefix of the network and volume names
@@ -45,10 +46,25 @@ services:
       USER_SERVICE_URL: http://user-service:5001
       AUDIT_SERVICE_URL: http://audit-service:5005
       NOTIFICATION_SERVICE_URL: http://notification-service:5008
+      THREAT_FEED_URL: http://threat-feed:5010               # Sprint 2: outside feed (the mock below)
     ports:
       - "5004:5004"
     volumes:
       - security-data:/app/data
+    networks:
+      - security-network
+
+  # Sprint 2 (Hayam Itani): mock outside threat-intelligence feed with made-up data, no secrets
+  threat-feed:
+    build:
+      context: .
+      dockerfile: mock_threat_feed/Dockerfile
+    image: threat-feed
+    container_name: threat-feed
+    environment:
+      HOST: 0.0.0.0
+    ports:
+      - "5010:5010"
     networks:
       - security-network
 

@@ -75,6 +75,25 @@ CREATE TABLE IF NOT EXISTS threats (
     UNIQUE (threat_type, threat_value)
 );
 
+-- Sprint 2 (Hayam Itani) - External Threat-Intelligence Feed: the latest converted answer of each
+-- outside feed about an indicator. Deleted together with the indicator.
+CREATE TABLE IF NOT EXISTS threat_enrichments (
+    enrichment_id      INTEGER PRIMARY KEY AUTOINCREMENT,
+    threat_id          INTEGER NOT NULL REFERENCES threats(threat_id) ON DELETE CASCADE,
+    source             TEXT NOT NULL,
+    found              INTEGER NOT NULL CHECK (found IN (0, 1)),
+    risk_score         INTEGER CHECK (risk_score IS NULL OR (risk_score >= 0 AND risk_score <= 100)),
+    verdict            TEXT,
+    suggested_severity TEXT CHECK (suggested_severity IS NULL
+                                   OR suggested_severity IN ('Low', 'Medium', 'High', 'Critical')),
+    categories         TEXT NOT NULL DEFAULT '[]',
+    first_seen         TEXT,
+    last_seen          TEXT,
+    report_count       INTEGER,
+    retrieved_at       TEXT NOT NULL,
+    UNIQUE (threat_id, source)
+);
+
 CREATE TABLE IF NOT EXISTS logs (
     log_id           INTEGER PRIMARY KEY AUTOINCREMENT,
     user_id          INTEGER REFERENCES users(user_id) ON DELETE SET NULL,
