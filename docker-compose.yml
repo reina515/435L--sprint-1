@@ -1,5 +1,5 @@
 # Docker Compose (Sprint 2) - starts the services as containers on one network, with the database
-# on a volume so the data stays when the containers are removed.
+# and the service log files on volumes so they stay when the containers are removed.
 #
 # Run from the project root (needs the .env file made by `python setup_env.py`):
 #   docker compose up --build -d     build the images and start the containers
@@ -30,6 +30,7 @@ services:
       - "5003:5003"
     volumes:
       - security-data:/app/data
+      - security-logs:/app/logs                          # service log files (security events)
     networks:
       - security-network
 
@@ -51,6 +52,7 @@ services:
       - "5004:5004"
     volumes:
       - security-data:/app/data
+      - security-logs:/app/logs
     networks:
       - security-network
 
@@ -85,6 +87,7 @@ services:
       - "5009:5009"
     volumes:
       - security-data:/app/data
+      - security-logs:/app/logs
     networks:
       - security-network
 
@@ -93,3 +96,4 @@ networks:
 
 volumes:
   security-data:
+  security-logs:
