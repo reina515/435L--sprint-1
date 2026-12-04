@@ -1,0 +1,12 @@
+Service: asset_service | variant: current | tool: wall clock
+Python 3.13.7 on macOS-26.5.2-arm64-arm-64bit-Mach-O
+Workload: 60 iterations of asset_workload against a seeded SQLite DB {'assets': 30000, 'vulnerabilities': 30000, 'incidents': 10000, 'threats': 5000, 'logs': 20000}
+------------------------------------------------------------------------------
+run 1:    1191.1 ms
+run 2:    1170.2 ms
+run 3:    1208.2 ms
+run 4:    1192.5 ms
+run 5:    1199.6 ms
+run 6:    1199.0 ms
+run 7:    1240.8 ms
+median:    1199.0 ms   min:    1170.2 ms

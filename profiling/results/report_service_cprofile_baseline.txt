@@ -1,0 +1,49 @@
+Service: report_service | variant: baseline | tool: cProfile
+Python 3.13.7 on macOS-26.5.2-arm64-arm-64bit-Mach-O
+Workload: 8 iterations of report_workload against a seeded SQLite DB {'assets': 30000, 'vulnerabilities': 30000, 'incidents': 10000, 'threats': 5000, 'logs': 20000}
+------------------------------------------------------------------------------
+== top 15 by cumulative time ==
+         70554 function calls (70122 primitive calls) in 0.612 seconds
+
+   Ordered by: cumulative time
+   List reduced from 326 to 15 due to restriction <15>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        1    0.000    0.000    0.612    0.612 harness.py:131(report_workload)
+       48    0.000    0.000    0.612    0.013 test.py:1163(get)
+       48    0.000    0.000    0.612    0.013 testing.py:204(open)
+       48    0.000    0.000    0.606    0.013 test.py:1062(open)
+       48    0.000    0.000    0.606    0.013 test.py:984(run_wsgi_app)
+       48    0.000    0.000    0.602    0.013 test.py:1230(run_wsgi_app)
+       48    0.000    0.000    0.601    0.013 app.py:1529(__call__)
+       48    0.000    0.000    0.601    0.013 app.py:1479(wsgi_app)
+       48    0.000    0.000    0.596    0.012 app.py:904(full_dispatch_request)
+       48    0.000    0.000    0.592    0.012 app.py:879(dispatch_request)
+       48    0.000    0.000    0.592    0.012 auth.py:153(wrapper)
+       48    0.000    0.000    0.541    0.011 ratelimit.py:61(wrapper)
+      840    0.385    0.000    0.385    0.000 {method 'execute' of 'sqlite3.Connection' objects}
+        8    0.004    0.001    0.275    0.034 routes.py:52(vulnerability_report)
+        8    0.028    0.004    0.232    0.029 report_service_repository.py:83(vulnerabilities)
+
+
+== top 12 by own (internal) time ==
+         70554 function calls (70122 primitive calls) in 0.612 seconds
+
+   Ordered by: internal time
+   List reduced from 326 to 12 due to restriction <12>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+      840    0.385    0.000    0.385    0.000 {method 'execute' of 'sqlite3.Connection' objects}
+       80    0.072    0.001    0.072    0.001 {method 'fetchall' of 'sqlite3.Cursor' objects}
+      280    0.042    0.000    0.042    0.000 {method 'close' of 'sqlite3.Connection' objects}
+       48    0.038    0.001    0.038    0.001 encoder.py:205(iterencode)
+        8    0.028    0.004    0.232    0.029 report_service_repository.py:83(vulnerabilities)
+      280    0.014    0.000    0.016    0.000 {built-in method _sqlite3.connect}
+        8    0.004    0.001    0.275    0.034 routes.py:52(vulnerability_report)
+    10064    0.001    0.000    0.001    0.000 {built-in method builtins.isinstance}
+     3120    0.001    0.000    0.001    0.000 {built-in method builtins.getattr}
+      280    0.001    0.000    0.001    0.000 functools.py:36(update_wrapper)
+1584/1488    0.000    0.000    0.001    0.000 {method 'encode' of 'str' objects}
+       48    0.000    0.000    0.000    0.000 {method 'strftime' of 'datetime.date' objects}
+
+
