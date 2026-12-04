@@ -1,0 +1,688 @@
+{
+ "info": {
+  "name": "Reina- Service 1: Users (Sprint 2)",
+  "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+ },
+ "item": [
+  {
+   "name": "login- admin",
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "type": "text/javascript",
+      "exec": [
+       "pm.test('Status code is 200', function(){ pm.response.to.have.status(200); });",
+       "pm.collectionVariables.set('admin_token', pm.response.json().data.token);"
+      ]
+     }
+    }
+   ],
+   "request": {
+    "method": "POST",
+    "header": [
+     {
+      "key": "Content-Type",
+      "value": "application/json"
+     }
+    ],
+    "url": "{{users_url}}/Reina_Hani/users/login",
+    "body": {
+     "mode": "raw",
+     "raw": "{\n  \"username\": \"admin_reina\",\n  \"password\": \"Str0ng!Pass1\"\n}",
+     "options": {
+      "raw": {
+       "language": "json"
+      }
+     }
+    }
+   }
+  },
+  {
+   "name": "login- analyst",
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "type": "text/javascript",
+      "exec": [
+       "pm.test('Status code is 200', function(){ pm.response.to.have.status(200); });",
+       "pm.collectionVariables.set('analyst_token', pm.response.json().data.token);"
+      ]
+     }
+    }
+   ],
+   "request": {
+    "method": "POST",
+    "header": [
+     {
+      "key": "Content-Type",
+      "value": "application/json"
+     }
+    ],
+    "url": "{{users_url}}/Reina_Hani/users/login",
+    "body": {
+     "mode": "raw",
+     "raw": "{\n  \"username\": \"analyst_demo\",\n  \"password\": \"Str0ng!Pass1\"\n}",
+     "options": {
+      "raw": {
+       "language": "json"
+      }
+     }
+    }
+   }
+  },
+  {
+   "name": "login- employee",
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "type": "text/javascript",
+      "exec": [
+       "pm.test('Status code is 200', function(){ pm.response.to.have.status(200); });",
+       "pm.collectionVariables.set('employee_token', pm.response.json().data.token);"
+      ]
+     }
+    }
+   ],
+   "request": {
+    "method": "POST",
+    "header": [
+     {
+      "key": "Content-Type",
+      "value": "application/json"
+     }
+    ],
+    "url": "{{users_url}}/Reina_Hani/users/login",
+    "body": {
+     "mode": "raw",
+     "raw": "{\n  \"username\": \"employee_demo\",\n  \"password\": \"Str0ng!Pass1\"\n}",
+     "options": {
+      "raw": {
+       "language": "json"
+      }
+     }
+    }
+   }
+  },
+  {
+   "name": "login- auditor",
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "type": "text/javascript",
+      "exec": [
+       "pm.test('Status code is 200', function(){ pm.response.to.have.status(200); });",
+       "pm.collectionVariables.set('auditor_token', pm.response.json().data.token);"
+      ]
+     }
+    }
+   ],
+   "request": {
+    "method": "POST",
+    "header": [
+     {
+      "key": "Content-Type",
+      "value": "application/json"
+     }
+    ],
+    "url": "{{users_url}}/Reina_Hani/users/login",
+    "body": {
+     "mode": "raw",
+     "raw": "{\n  \"username\": \"auditor_demo\",\n  \"password\": \"Str0ng!Pass1\"\n}",
+     "options": {
+      "raw": {
+       "language": "json"
+      }
+     }
+    }
+   }
+  },
+  {
+   "name": "get all users admin (200)",
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "type": "text/javascript",
+      "exec": [
+       "pm.test('Status code is 200', function(){ pm.response.to.have.status(200); });"
+      ]
+     }
+    }
+   ],
+   "request": {
+    "method": "GET",
+    "header": [
+     {
+      "key": "Authorization",
+      "value": "Bearer {{admin_token}}"
+     }
+    ],
+    "url": "{{users_url}}/Reina_Hani/users"
+   }
+  },
+  {
+   "name": "register missing fields (400)",
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "type": "text/javascript",
+      "exec": [
+       "pm.test('Status code is 400', function(){ pm.response.to.have.status(400); });"
+      ]
+     }
+    }
+   ],
+   "request": {
+    "method": "POST",
+    "header": [
+     {
+      "key": "Content-Type",
+      "value": "application/json"
+     }
+    ],
+    "url": "{{users_url}}/Reina_Hani/users/register",
+    "body": {
+     "mode": "raw",
+     "raw": "{\n  \"username\": \"incomplete_user\"\n}",
+     "options": {
+      "raw": {
+       "language": "json"
+      }
+     }
+    }
+   }
+  },
+  {
+   "name": "get users no token (401)",
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "type": "text/javascript",
+      "exec": [
+       "pm.test('Status code is 401', function(){ pm.response.to.have.status(401); });"
+      ]
+     }
+    }
+   ],
+   "request": {
+    "method": "GET",
+    "header": [],
+    "url": "{{users_url}}/Reina_Hani/users"
+   }
+  },
+  {
+   "name": "get users - employee token (403)",
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "type": "text/javascript",
+      "exec": [
+       "pm.test('Status code is 403', function(){ pm.response.to.have.status(403); });"
+      ]
+     }
+    }
+   ],
+   "request": {
+    "method": "GET",
+    "header": [
+     {
+      "key": "Authorization",
+      "value": "Bearer {{employee_token}}"
+     }
+    ],
+    "url": "{{users_url}}/Reina_Hani/users"
+   }
+  },
+  {
+   "name": "search for a non existing user (404)",
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "type": "text/javascript",
+      "exec": [
+       "pm.test('Status code is 404', function(){ pm.response.to.have.status(404); });"
+      ]
+     }
+    }
+   ],
+   "request": {
+    "method": "GET",
+    "header": [
+     {
+      "key": "Authorization",
+      "value": "Bearer {{admin_token}}"
+     }
+    ],
+    "url": "{{users_url}}/Reina_Hani/users/no_such_user"
+   }
+  },
+  {
+   "name": "dependency status - dependency down (503)",
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "type": "text/javascript",
+      "exec": [
+       "pm.test('Status code is 503', function(){ pm.response.to.have.status(503); });"
+      ]
+     }
+    }
+   ],
+   "request": {
+    "method": "GET",
+    "header": [],
+    "url": "{{users_url}}/Reina_Hani/status/dependencies"
+   }
+  },
+  {
+   "name": "mfa status - database error (500)",
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "type": "text/javascript",
+      "exec": [
+       "pm.test('Status code is 500', function(){ pm.response.to.have.status(500); });"
+      ]
+     }
+    }
+   ],
+   "request": {
+    "method": "GET",
+    "header": [
+     {
+      "key": "Authorization",
+      "value": "Bearer {{analyst_token}}"
+     }
+    ],
+    "url": "{{users_url}}/Reina_Hani/users/mfa/status"
+   }
+  },
+  {
+   "name": "mfa status before enrollment",
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "type": "text/javascript",
+      "exec": [
+       "pm.test('Status code is 200', function(){ pm.response.to.have.status(200); });"
+      ]
+     }
+    }
+   ],
+   "request": {
+    "method": "GET",
+    "header": [
+     {
+      "key": "Authorization",
+      "value": "Bearer {{analyst_token}}"
+     }
+    ],
+    "url": "{{users_url}}/Reina_Hani/users/mfa/status"
+   }
+  },
+  {
+   "name": "mfa setup enroll",
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "type": "text/javascript",
+      "exec": [
+       "pm.test('Status code is 201', function(){ pm.response.to.have.status(201); });",
+       "pm.collectionVariables.set('mfa_secret', pm.response.json().data.secret);"
+      ]
+     }
+    }
+   ],
+   "request": {
+    "method": "POST",
+    "header": [
+     {
+      "key": "Authorization",
+      "value": "Bearer {{analyst_token}}"
+     },
+     {
+      "key": "Content-Type",
+      "value": "application/json"
+     }
+    ],
+    "url": "{{users_url}}/Reina_Hani/users/mfa/setup",
+    "body": {
+     "mode": "raw",
+     "raw": "{}",
+     "options": {
+      "raw": {
+       "language": "json"
+      }
+     }
+    }
+   }
+  },
+  {
+   "name": "mfa verify wrong code (400)",
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "type": "text/javascript",
+      "exec": [
+       "pm.test('Status code is 400', function(){ pm.response.to.have.status(400); });"
+      ]
+     }
+    }
+   ],
+   "request": {
+    "method": "POST",
+    "header": [
+     {
+      "key": "Authorization",
+      "value": "Bearer {{analyst_token}}"
+     },
+     {
+      "key": "Content-Type",
+      "value": "application/json"
+     }
+    ],
+    "url": "{{users_url}}/Reina_Hani/users/mfa/verify",
+    "body": {
+     "mode": "raw",
+     "raw": "{\n  \"code\": \"000000\"\n}",
+     "options": {
+      "raw": {
+       "language": "json"
+      }
+     }
+    }
+   }
+  },
+  {
+   "name": "mfa verify correct code",
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "type": "text/javascript",
+      "exec": [
+       "pm.test('Status code is 200', function(){ pm.response.to.have.status(200); });"
+      ]
+     }
+    },
+    {
+     "listen": "prerequest",
+     "script": {
+      "type": "text/javascript",
+      "exec": [
+       "function b32hex(s){const a='ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';let b='';for(const c of s.replace(/=+$/,''))b+=a.indexOf(c).toString(2).padStart(5,'0');let h='';for(let i=0;i+8<=b.length;i+=8)h+=parseInt(b.substr(i,8),2).toString(16).padStart(2,'0');return h;}",
+       "const key=CryptoJS.enc.Hex.parse(b32hex(pm.collectionVariables.get('mfa_secret')));",
+       "const ctr=Math.floor(Date.now()/30000).toString(16).padStart(16,'0');",
+       "const h=CryptoJS.HmacSHA1(CryptoJS.enc.Hex.parse(ctr),key).toString();",
+       "const o=parseInt(h.substr(39,1),16);",
+       "const code=((parseInt(h.substr(o*2,8),16)&0x7fffffff)%1000000).toString().padStart(6,'0');",
+       "pm.collectionVariables.set('totp_code',code);"
+      ]
+     }
+    }
+   ],
+   "request": {
+    "method": "POST",
+    "header": [
+     {
+      "key": "Authorization",
+      "value": "Bearer {{analyst_token}}"
+     },
+     {
+      "key": "Content-Type",
+      "value": "application/json"
+     }
+    ],
+    "url": "{{users_url}}/Reina_Hani/users/mfa/verify",
+    "body": {
+     "mode": "raw",
+     "raw": "{\n  \"code\": \"{{totp_code}}\"\n}",
+     "options": {
+      "raw": {
+       "language": "json"
+      }
+     }
+    }
+   }
+  },
+  {
+   "name": "login analyst - mfa challenge",
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "type": "text/javascript",
+      "exec": [
+       "pm.test('Status code is 200', function(){ pm.response.to.have.status(200); });",
+       "pm.collectionVariables.set('mfa_session', pm.response.json().data.mfa_session);"
+      ]
+     }
+    }
+   ],
+   "request": {
+    "method": "POST",
+    "header": [
+     {
+      "key": "Content-Type",
+      "value": "application/json"
+     }
+    ],
+    "url": "{{users_url}}/Reina_Hani/users/login",
+    "body": {
+     "mode": "raw",
+     "raw": "{\n  \"username\": \"analyst_demo\",\n  \"password\": \"Str0ng!Pass1\"\n}",
+     "options": {
+      "raw": {
+       "language": "json"
+      }
+     }
+    }
+   }
+  },
+  {
+   "name": "mfa login wrong code (401)",
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "type": "text/javascript",
+      "exec": [
+       "pm.test('Status code is 401', function(){ pm.response.to.have.status(401); });"
+      ]
+     }
+    }
+   ],
+   "request": {
+    "method": "POST",
+    "header": [
+     {
+      "key": "Content-Type",
+      "value": "application/json"
+     }
+    ],
+    "url": "{{users_url}}/Reina_Hani/users/mfa/login",
+    "body": {
+     "mode": "raw",
+     "raw": "{\n  \"mfa_session\": \"{{mfa_session}}\",\n  \"code\": \"000000\"\n}",
+     "options": {
+      "raw": {
+       "language": "json"
+      }
+     }
+    }
+   }
+  },
+  {
+   "name": "mfa login correct code",
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "type": "text/javascript",
+      "exec": [
+       "pm.test('Status code is 200', function(){ pm.response.to.have.status(200); });",
+       "pm.collectionVariables.set('analyst_token', pm.response.json().data.token);"
+      ]
+     }
+    },
+    {
+     "listen": "prerequest",
+     "script": {
+      "type": "text/javascript",
+      "exec": [
+       "function b32hex(s){const a='ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';let b='';for(const c of s.replace(/=+$/,''))b+=a.indexOf(c).toString(2).padStart(5,'0');let h='';for(let i=0;i+8<=b.length;i+=8)h+=parseInt(b.substr(i,8),2).toString(16).padStart(2,'0');return h;}",
+       "const key=CryptoJS.enc.Hex.parse(b32hex(pm.collectionVariables.get('mfa_secret')));",
+       "const ctr=Math.floor(Date.now()/30000).toString(16).padStart(16,'0');",
+       "const h=CryptoJS.HmacSHA1(CryptoJS.enc.Hex.parse(ctr),key).toString();",
+       "const o=parseInt(h.substr(39,1),16);",
+       "const code=((parseInt(h.substr(o*2,8),16)&0x7fffffff)%1000000).toString().padStart(6,'0');",
+       "pm.collectionVariables.set('totp_code',code);"
+      ]
+     }
+    }
+   ],
+   "request": {
+    "method": "POST",
+    "header": [
+     {
+      "key": "Content-Type",
+      "value": "application/json"
+     }
+    ],
+    "url": "{{users_url}}/Reina_Hani/users/mfa/login",
+    "body": {
+     "mode": "raw",
+     "raw": "{\n  \"mfa_session\": \"{{mfa_session}}\",\n  \"code\": \"{{totp_code}}\"\n}",
+     "options": {
+      "raw": {
+       "language": "json"
+      }
+     }
+    }
+   }
+  },
+  {
+   "name": "mfa status after enrollment",
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "type": "text/javascript",
+      "exec": [
+       "pm.test('Status code is 200', function(){ pm.response.to.have.status(200); });"
+      ]
+     }
+    }
+   ],
+   "request": {
+    "method": "GET",
+    "header": [
+     {
+      "key": "Authorization",
+      "value": "Bearer {{analyst_token}}"
+     }
+    ],
+    "url": "{{users_url}}/Reina_Hani/users/mfa/status"
+   }
+  },
+  {
+   "name": "mfa disable",
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "type": "text/javascript",
+      "exec": [
+       "pm.test('Status code is 200', function(){ pm.response.to.have.status(200); });"
+      ]
+     }
+    },
+    {
+     "listen": "prerequest",
+     "script": {
+      "type": "text/javascript",
+      "exec": [
+       "function b32hex(s){const a='ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';let b='';for(const c of s.replace(/=+$/,''))b+=a.indexOf(c).toString(2).padStart(5,'0');let h='';for(let i=0;i+8<=b.length;i+=8)h+=parseInt(b.substr(i,8),2).toString(16).padStart(2,'0');return h;}",
+       "const key=CryptoJS.enc.Hex.parse(b32hex(pm.collectionVariables.get('mfa_secret')));",
+       "const ctr=Math.floor(Date.now()/30000).toString(16).padStart(16,'0');",
+       "const h=CryptoJS.HmacSHA1(CryptoJS.enc.Hex.parse(ctr),key).toString();",
+       "const o=parseInt(h.substr(39,1),16);",
+       "const code=((parseInt(h.substr(o*2,8),16)&0x7fffffff)%1000000).toString().padStart(6,'0');",
+       "pm.collectionVariables.set('totp_code',code);"
+      ]
+     }
+    }
+   ],
+   "request": {
+    "method": "DELETE",
+    "header": [
+     {
+      "key": "Authorization",
+      "value": "Bearer {{analyst_token}}"
+     },
+     {
+      "key": "Content-Type",
+      "value": "application/json"
+     }
+    ],
+    "url": "{{users_url}}/Reina_Hani/users/mfa",
+    "body": {
+     "mode": "raw",
+     "raw": "{\n  \"code\": \"{{totp_code}}\"\n}",
+     "options": {
+      "raw": {
+       "language": "json"
+      }
+     }
+    }
+   }
+  }
+ ],
+ "variable": [
+  {
+   "key": "users_url",
+   "value": "http://127.0.0.1:5001"
+  },
+  {
+   "key": "admin_token",
+   "value": ""
+  },
+  {
+   "key": "analyst_token",
+   "value": ""
+  },
+  {
+   "key": "employee_token",
+   "value": ""
+  },
+  {
+   "key": "auditor_token",
+   "value": ""
+  },
+  {
+   "key": "mfa_secret",
+   "value": ""
+  },
+  {
+   "key": "mfa_session",
+   "value": ""
+  },
+  {
+   "key": "totp_code",
+   "value": ""
+  }
+ ]
+}
