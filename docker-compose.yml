@@ -1,4 +1,4 @@
-# Asset (5002), Reports (5006) and Vulnerability (5007) services plus the
+# Sprint II (Hamed Bou Saleh): Asset (5002), Reports (5006) and Vulnerability (5007) services plus the
 # two services they depend on (Users 5001, Audit 5005).
 #
 #   docker compose up -d --build        start everything
@@ -16,7 +16,7 @@ x-common: &common
   restart: unless-stopped
   networks: [sir-net]
   volumes:
-    - sir-data:/data          # one SQLite database shared by all services, as in Sprint I
+    - sir-data:/data          # ONE SQLite database shared by all services, as in Sprint I
   environment: &common-env
     HOST: 0.0.0.0
     DATABASE_PATH: /data/security.db
