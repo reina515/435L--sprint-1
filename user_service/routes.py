@@ -1,11 +1,14 @@
 import sqlite3
 
+import requests
 from flask import Blueprint, g, request
 
 from shared.audit_client import log_event
-from shared.auth import (create_token, deny, get_optional_user, require_permission,
+from shared.auth import (authenticate, create_token, deny, get_optional_user, require_permission,
                          require_service_key, revoke_token)
-from shared.config import MAX_FAILED_LOGINS
+from shared.config import (AUDIT_SERVICE_URL, MAX_FAILED_LOGINS, NOTIFICATION_SERVICE_URL,
+                           SERVICE_TIMEOUT_SECONDS)
+from shared.db import get_db
 from shared.errors import (ValidationError, bad_request, conflict, error_response, not_found,
                            success, unauthorized)
 from shared.notification_client import notify
@@ -15,10 +18,13 @@ from shared.security import (ACCOUNT_STATUSES, DUMMY_PASSWORD_HASH, PASSWORD_RUL
                              reject_unknown_fields, require_fields, require_json_object,
                              validate_choice, validate_email, validate_full_name,
                              validate_password, validate_username)
+from user_service.mfa import (MFARepository, decode_mfa_session, issue_mfa_session,
+                              new_secret, provisioning_uri, verify_code)
 from user_service.repository import UserRepository
 
 bp = Blueprint("users", __name__)
 repo = UserRepository()
+mfa_repo = MFARepository()
 
 REGISTER_REQUIRED = ["full_name", "username", "email", "password", "department", "role"]
 REGISTER_OPTIONAL = ["account_status"]
@@ -124,6 +130,18 @@ def login():
         return error_response(f"Account is {user.account_status.lower()}. "
                               f"Contact a security administrator.", 403)
 
+    # if the user turned on mfa the password is not enough,
+    # we send back a short mfa session instead of the token
+    if mfa_repo.is_enabled(user.user_id):
+        log_event(user_id=user.user_id, action="MFA_CHALLENGE_ISSUED",
+                  description=f"Password accepted for '{user.username}'; awaiting MFA code "
+                              f"from {request.remote_addr}", severity="Information")
+        return success("Multi-factor authentication required", {
+            "mfa_required": True,
+            "mfa_session": issue_mfa_session(user.user_id),
+            "expires_in_minutes": 5,
+        })
+
     repo.record_successful_login(user.user_id)
     user = repo.get_by_id(user.user_id)
     token, expires_at = create_token(user.to_dict())
@@ -133,6 +151,117 @@ def login():
     return success("Authentication successful", {
         "token": token, "token_type": "Bearer", "expires_at": expires_at, "user": user.to_dict(),
     })
+
+
+# checks the token of the caller for the mfa routes
+def _authenticated_user():
+    user, error = authenticate()
+    if error:
+        return None, error
+    g.current_user = user
+    return user, None
+
+
+# POST /users/mfa/setup starts mfa and returns the secret and the link for the authenticator app
+@bp.route("/users/mfa/setup", methods=["POST"])
+def mfa_setup():
+    user, error = _authenticated_user()
+    if error:
+        return error
+    secret = new_secret()
+    mfa_repo.enroll(user["user_id"], secret)
+    log_event(user_id=user["user_id"], action="MFA_ENROLLMENT_STARTED",
+              description=f"'{user['username']}' started MFA enrollment", severity="Information")
+    return success("Scan the QR/URI in an authenticator app, then confirm a code at "
+                   "/users/mfa/verify to enable MFA", {
+                       "secret": secret,
+                       "otpauth_uri": provisioning_uri(secret, user["username"]),
+                       "enabled": False,
+                   }, 201)
+
+
+# POST /users/mfa/verify checks the first code and turns mfa on
+@bp.route("/users/mfa/verify", methods=["POST"])
+def mfa_verify():
+    user, error = _authenticated_user()
+    if error:
+        return error
+    data = require_json_object(request.get_json(silent=True))
+    reject_unknown_fields(data, ["code"])
+    require_fields(data, ["code"])
+    secret = mfa_repo.secret_of(user["user_id"])
+    if secret is None:
+        return bad_request("No MFA enrollment in progress; call /users/mfa/setup first")
+    if not verify_code(secret, str(data["code"])):
+        log_event(user_id=user["user_id"], action="MFA_VERIFY_FAILED",
+                  description=f"Invalid MFA code during enrollment for '{user['username']}'",
+                  severity="Warning")
+        return bad_request("Invalid verification code")
+    mfa_repo.enable(user["user_id"])
+    log_event(user_id=user["user_id"], action="MFA_ENABLED",
+              description=f"MFA enabled for '{user['username']}'", severity="Information")
+    return success("Multi-factor authentication is now enabled on your account", {"enabled": True})
+
+
+# POST /users/mfa/login finishes the login with the mfa session and the 6 digit code
+@bp.route("/users/mfa/login", methods=["POST"])
+def mfa_login():
+    data = require_json_object(request.get_json(silent=True))
+    reject_unknown_fields(data, ["mfa_session", "code"])
+    require_fields(data, ["mfa_session", "code"])
+    user_id = decode_mfa_session(str(data["mfa_session"]))
+    if user_id is None:
+        return unauthorized("MFA session is invalid or has expired, please log in again")
+    secret = mfa_repo.secret_of(user_id)
+    user = repo.get_by_id(user_id)
+    if secret is None or user is None or not mfa_repo.is_enabled(user_id):
+        return unauthorized("MFA is not active for this account")
+    if not user.is_active:
+        return error_response(f"Account is {user.account_status.lower()}.", 403)
+    if not verify_code(secret, str(data["code"])):
+        log_event(user_id=user_id, action="MFA_LOGIN_FAILED",
+                  description=f"Invalid MFA code at login for '{user.username}' from {request.remote_addr}",
+                  severity="Warning")
+        return unauthorized("Invalid MFA code")
+
+    repo.record_successful_login(user_id)
+    user = repo.get_by_id(user_id)
+    token, expires_at = create_token(user.to_dict())
+    log_event(user_id=user_id, action="LOGIN_SUCCESS",
+              description=f"User '{user.username}' completed MFA login from {request.remote_addr}",
+              severity="Information")
+    return success("Authentication successful", {
+        "token": token, "token_type": "Bearer", "expires_at": expires_at, "user": user.to_dict(),
+    })
+
+
+# GET /users/mfa/status tells if mfa is on for the caller
+@bp.route("/users/mfa/status", methods=["GET"])
+def mfa_status():
+    user, error = _authenticated_user()
+    if error:
+        return error
+    return success("MFA status retrieved", {"enabled": mfa_repo.is_enabled(user["user_id"])})
+
+
+# DELETE /users/mfa turns mfa off, a valid code is needed so a stolen token cannot do it
+@bp.route("/users/mfa", methods=["DELETE"])
+def mfa_disable():
+    user, error = _authenticated_user()
+    if error:
+        return error
+    data = require_json_object(request.get_json(silent=True))
+    reject_unknown_fields(data, ["code"])
+    require_fields(data, ["code"])
+    secret = mfa_repo.secret_of(user["user_id"])
+    if secret is None or not mfa_repo.is_enabled(user["user_id"]):
+        return bad_request("MFA is not enabled on your account")
+    if not verify_code(secret, str(data["code"])):
+        return bad_request("Invalid verification code")
+    mfa_repo.disable(user["user_id"])
+    log_event(user_id=user["user_id"], action="MFA_DISABLED",
+              description=f"MFA disabled for '{user['username']}'", severity="Warning")
+    return success("Multi-factor authentication has been disabled", {"enabled": False})
 
 
 # POST /users/logout revokes the current token
@@ -151,9 +280,9 @@ def logout():
 @require_permission("users:list")
 def get_all_users():
     limit, offset = pagination(request.args)
-    users = repo.list_all(limit, offset)
+    users, total = repo.list_with_total(limit, offset)
     return success("Users retrieved successfully", [u.to_dict() for u in users],
-                   count=len(users), total=repo.count(), limit=limit, offset=offset)
+                   count=len(users), total=total, limit=limit, offset=offset)
 
 
 # GET /users/{username} returns one user, employees can only look at themselves
@@ -289,3 +418,33 @@ def internal_list_users():
     status = validate_choice(status, "status", ACCOUNT_STATUSES) if status else None
     users = repo.list_all(limit=1000, offset=0, role=role, status=status)
     return success("Users found", [u.to_public_dict() for u in users])
+
+
+# calls the health route of another service and says if it is up or down
+def _probe(url):
+    try:
+        resp = requests.get(f"{url}/health", timeout=SERVICE_TIMEOUT_SECONDS)
+        return "up" if resp.ok else f"error:{resp.status_code}"
+    except requests.RequestException:
+        return "down"
+
+
+# GET /status/dependencies checks the database and the other services, gives 503 if one is down
+@bp.route("/status/dependencies", methods=["GET"])
+def dependency_status():
+    deps = {}
+    try:
+        conn = get_db()
+        conn.execute("SELECT 1")
+        conn.close()
+        deps["database"] = "up"
+    except Exception:
+        deps["database"] = "down"
+    deps["audit_service"] = _probe(AUDIT_SERVICE_URL)
+    deps["notification_service"] = _probe(NOTIFICATION_SERVICE_URL)
+
+    healthy = all(v == "up" for v in deps.values())
+    if healthy:
+        return success("All dependencies are reachable", {"dependencies": deps})
+    return error_response("One or more required dependencies are unavailable", 503,
+                          {"dependencies": deps})
