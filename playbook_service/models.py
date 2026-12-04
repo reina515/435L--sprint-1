@@ -77,9 +77,12 @@ class Playbook:
     :type row: sqlite3.Row
     :param actions: actions sorted by step_number, defaults to None
     :type actions: list[ResponseAction], optional
+    :param step_counts: (completed, total) counted by the database, used by the list endpoint
+        instead of loading every action (Sprint 2 optimisation), defaults to None
+    :type step_counts: tuple[int, int], optional
     """
 
-    def __init__(self, row, actions=None):
+    def __init__(self, row, actions=None, step_counts=None):
         """Constructor method"""
         self.playbook_id = row["playbook_id"]
         self.name = row["name"]
@@ -89,6 +92,7 @@ class Playbook:
         self.created_by = row["created_by"]
         self.created_at = row["created_at"]
         self.actions = actions or []
+        self.step_counts = step_counts
 
 
     def progress(self):
@@ -97,6 +101,9 @@ class Playbook:
         :return: e.g. {"completed": 1, "total": 3}
         :rtype: dict
         """
+        if self.step_counts is not None:   # counted by the database (list endpoint)
+            completed, total = self.step_counts
+            return {"completed": completed, "total": total}
         completed = sum(1 for action in self.actions if action.is_completed)
         return {"completed": completed, "total": len(self.actions)}
 
@@ -110,6 +117,7 @@ class Playbook:
         :return: playbook fields (+ actions, action_count, progress)
         :rtype: dict
         """
+        progress = self.progress()
         data = {
             "playbook_id": self.playbook_id,
             "name": self.name,
@@ -118,8 +126,8 @@ class Playbook:
             "severity": self.severity,
             "created_by": self.created_by,
             "created_at": self.created_at,
-            "action_count": len(self.actions),
-            "progress": self.progress(),
+            "action_count": progress["total"],
+            "progress": progress,
         }
         if include_actions:
             data["actions"] = [action.to_dict() for action in self.actions]

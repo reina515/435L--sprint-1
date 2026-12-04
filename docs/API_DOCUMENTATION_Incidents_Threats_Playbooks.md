@@ -119,6 +119,48 @@ Errors: 400 `Missing required field(s): content`; 401; 403; 404;
 409 `Incident #4 is closed; notes can no longer be added`.
 Side effects: `INCIDENT_NOTE_ADDED` log.
 
+## 7. Run Incomplete Workflow Check (Sprint 2 – Incomplete Workflow Alerts)
+**POST** `/incidents/workflow-alerts/run` — Auth: Admin, or a scheduler with the internal service key
+(`X-Service-Key`). No body, no query parameters.
+Finds unfinished incidents (not `Resolved`/`Closed`) that have waited too long and sends each alert **once** as a
+`System Notification` to the person responsible:
+
+| Alert type | Late when | Sent to |
+|---|---|---|
+| `UNASSIGNED_INCIDENT` | no analyst `WORKFLOW_UNASSIGNED_MINUTES` (default 240) after it was reported | every active administrator |
+| `STALLED_INVESTIGATION` | assigned, and no assignment, status change or note for `WORKFLOW_STALLED_MINUTES` (default 1440) | the assigned analyst |
+
+```json
+{ "status": "success",
+  "message": "Incident workflow check finished: 2 alert(s) sent, 0 already sent before, 0 failed",
+  "data": { "checked_at": "2026-12-04 10:41:20",
+            "time_limits_minutes": { "unassigned_incident": 240, "stalled_investigation": 1440 },
+            "sent": [ { "alert_type": "STALLED_INVESTIGATION", "item_id": 2, "user_id": 2,
+                        "title": "No progress on incident #2", "waiting_since": "2026-12-03 09:12:40",
+                        "waiting_minutes": 1528, "alert_id": 2, "notification_id": 8 } ],
+            "already_sent": [], "failed": [] },
+  "counts": { "sent": 1, "already_sent": 0, "failed": 0 } }
+```
+Each alert is stored in `workflow_alerts` before the notification is sent, with
+`UNIQUE (alert_type, item_id, user_id, since)`, so the same wait is never reported twice, even by two checks
+running at the same time. `since` is when the waiting started: after new activity (e.g. a note) a later stall is
+reported again. If the Notification service does not accept an alert, it is listed under `failed` with the reason
+and not stored, so the next check tries again; if the Users service is down, only the administrator alerts fail.
+Errors: 400 `Unknown query parameter(s): ...`; 401; 403 Analyst/Auditor/Employee.
+Side effects: `WORKFLOW_CHECK_RUN` log (Warning when an alert failed).
+Settings (`.env`, optional, whole minutes): `WORKFLOW_UNASSIGNED_MINUTES`, `WORKFLOW_STALLED_MINUTES`,
+`WORKFLOW_CHECK_EVERY_MINUTES` (default `0` = off; above 0 the service also runs the check by itself every that
+many minutes, logged as `The automatic check ...`). A wrong value stops the service at start with a message naming it.
+`incidents.last_activity_at` (new column) is set when an incident is reported, assigned, changes status or gets
+a note; databases made before Sprint 2 get the column automatically at start (`shared/db.py`, `ADDED_COLUMNS`).
+
+## 8. Retrieve Workflow Alerts (Sprint 2)
+**GET** `/incidents/workflow-alerts?alert_type=&limit=&offset=` — Auth: Admin, Auditor.
+Incident alerts sent so far, newest first: `alert_id`, `alert_type`, `item_id` (incident id), `user_id`, `since`,
+`title`, `notification_id`, `sent_at`; plus `count`, `total`, `filters`. Nothing sent → 200
+`No workflow alerts have been sent`. `alert_type`: `UNASSIGNED_INCIDENT` or `STALLED_INVESTIGATION`.
+Errors: 400 invalid `alert_type`, unknown parameter, bad `limit`/`offset`; 401; 403 Analyst/Employee.
+
 ---
 
 # Service 4 – Threat Intelligence (port 5004)
@@ -196,7 +238,44 @@ Side effects: `THREAT_UPDATED` log listing each change (e.g. `severity 'Medium' 
 **DELETE** `/threats/{id}` — Auth: Admin only.
 Response **200** `Threat indicator deleted successfully` with `threat_id`, `threat_type`, `threat_value`.
 Errors: 401; 403 (Analyst, logged as `UNAUTHORIZED_ACCESS`); 404.
-Side effects: `THREAT_DELETED` log (Warning).
+Side effects: `THREAT_DELETED` log (Warning). The indicator's feed results (below) are deleted with it.
+
+## 7. Enrich Threat Indicator (Sprint 2 – External Threat-Intelligence Feed)
+**POST** `/threats/{id}/enrich` — Auth: Admin, Analyst. No body.
+Asks the outside threat-intelligence feed about the indicator (`IP Address`, `Domain` or `File Hash`) and stores
+its answer converted to our format. Locally the feed is the mock in `mock_threat_feed/` (port 5010, made-up data).
+```json
+{ "status": "success", "message": "Threat indicator enriched from MockIntel",
+  "data": { "threat": { "threat_id": 1, "threat_value": "203.0.113.66", "severity": "Medium", "...": "..." },
+            "enrichment": { "source": "MockIntel", "found": true, "risk_score": 92, "verdict": "Malicious",
+                            "suggested_severity": "Critical", "categories": ["botnet", "ssh-bruteforce"],
+                            "first_seen": "2025-11-01 00:00:00", "last_seen": "2026-11-28 09:15:00",
+                            "report_count": 41, "retrieved_at": "2026-12-04 10:00:00" } },
+  "data_quality": { "cleaned_fields": [], "ignored_fields": ["comment"] } }
+```
+Risk score → verdict / suggested severity: 90–100 Malicious / Critical, 75–89 Malicious / High,
+40–74 Suspicious / Medium, 0–39 Low risk / Low. The suggestion never changes the stored indicator.
+
+Outside data is treated as untrusted: only known fields are read (free text and unknown fields are dropped and
+listed in `ignored_fields`); bad tags, impossible dates or counts are dropped and listed in `cleaned_fields`; the
+answer must be JSON and at most 64 KB; redirects are not followed; the internal service key is never sent.
+
+| Case | Response |
+|---|---|
+| Feed has no record | 200 `MockIntel has no information about this indicator`, `found: false` (stored) |
+| `Malware Signature` / `Other` | 400 `The threat-intelligence feed only covers IP Address, Domain, File Hash indicators, not ...` |
+| Feed down or slower than `THREAT_FEED_TIMEOUT_SECONDS` (default 3) | 503 `Threat-intelligence feed MockIntel is unavailable: no answer within 3 seconds. Try again later` |
+| Feed sends unusable data (e.g. risk `"very high"`, another indicator) | 502 `Threat-intelligence feed MockIntel sent data that cannot be used: ...` |
+
+Errors also: 400 non-numeric id; 401; 403 Auditor/Employee; 404. Nothing is stored on 502/503.
+Side effects: `THREAT_ENRICHED` log, or `THREAT_FEED_FAILED` (Warning) on 502/503.
+Settings (`.env`, optional): `THREAT_FEED_URL` (default `http://127.0.0.1:5010`), `THREAT_FEED_NAME` (default
+`MockIntel`), `THREAT_FEED_TIMEOUT_SECONDS` (default `3`).
+
+## 8. Retrieve Threat Enrichment (Sprint 2)
+**GET** `/threats/{id}/enrichment` — Auth: Admin, Analyst, Auditor.
+200 with `threat` and `enrichments` (one per feed, newest first); never enriched → 200
+`This indicator has not been enriched yet` and an empty list. 400 non-numeric id; 404.
 
 ---
 
@@ -271,3 +350,66 @@ Response **200** `Playbook deleted successfully` with `playbook_id` and `actions
 (its response actions are deleted with it: `ON DELETE CASCADE`).
 Errors: 401; 403 (Analyst, logged as `UNAUTHORIZED_ACCESS`); 404 `Playbook with id 3 not found`.
 Side effects: `PLAYBOOK_DELETED` log (Warning).
+
+## 7. Security Response Recommendation (Sprint 2)
+**GET** `/playbooks/recommendations?incident_id={id}` — Auth: Admin; Analyst only for an incident assigned to
+them. Auditor/Employee → 403.
+Suggests the best playbooks for an incident and how urgently to respond (remediation priority), with the reason
+for every point. Read only: no step is started and nothing is stored; the analyst decides.
+```json
+{ "status": "success", "message": "3 playbook(s) recommended for incident #1",
+  "data": {
+    "incident": { "incident_id": 1, "title": "Customer database contacting a known bad address",
+                  "category": "Malware", "severity": "High", "status": "Open", "asset_id": 3,
+                  "assigned_analyst_id": 2 },
+    "remediation_priority": { "level": "P1", "label": "Immediate", "score": 11, "reasons": [
+        "Incident severity is High (+3)",
+        "Affected asset 'Customer database' has Critical criticality (+3)",
+        "2 open vulnerabilities on the asset (1 Critical, 1 High) (+3)",
+        "Known threat indicator named in the incident: 198.51.100.77 (High) (+2)" ] },
+    "recommended_playbooks": [
+      { "playbook_id": 1, "name": "Malware containment", "incident_category": "Malware", "severity": "Critical",
+        "steps": 3, "score": 65, "reasons": [ "Written for Malware incidents (+50)",
+        "Severity one level apart: Critical playbook for a High incident (+10)", "Has 3 response step(s) ready (+5)" ] },
+      { "...": "best first, at most 3" } ],
+    "context": { "asset": { "asset_id": 3, "asset_name": "Customer database", "criticality_level": "Critical" },
+                 "open_vulnerabilities": { "Critical": 1, "High": 1 },
+                 "matched_threats": [ { "threat_id": 1, "threat_type": "IP Address",
+                                        "threat_value": "198.51.100.77", "severity": "High" } ] } } }
+```
+Data used (read from the shared database, never changed): the incident (category, severity, title, description),
+the criticality of its asset, the open vulnerabilities on that asset (not `Resolved`/`Closed`), and the stored
+threat indicators that the title or description names as a whole value (`10.0.0.1` does not match `10.0.0.15`).
+
+| Part | Rule (default numbers, from `playbook_service/recommendation_rules.json`) |
+|---|---|
+| Remediation priority | incident severity Low 1 / Medium 2 / High 3 / Critical 4 + asset criticality Low 0 / Medium 1 / High 2 / Critical 3 + open vulnerabilities Low 0 / Medium 0.5 / High 1 / Critical 2 each (at most 3) + named indicators Low 0 / Medium 1 / High 2 / Critical 3 each (at most 3) → **P1** Immediate ≥ 9, **P2** High ≥ 6, **P3** Medium ≥ 3, **P4** Low |
+| Playbook score | same category +50, or the general `Other` category +15 (other categories are not considered); same severity +25, one level apart +10; has steps +5 |
+| Which playbooks | score at least 30, best 3; same score → more steps first, then the older playbook |
+
+No playbook reaches the minimum → 200 `No playbook matches incident #3 (Data Leakage, Low); remediation priority
+only` with an empty `recommended_playbooks` and the priority.
+Errors: 400 `incident_id is required, e.g. ?incident_id=1`, `'incident_id' must be a positive integer`,
+`Unknown query parameter(s): ...`; 401; 403 (logged as `UNAUTHORIZED_ACCESS`); 404 `Incident with id 99999 not found`.
+Settings: the numbers can be changed in the rules file without changing code; another file can be used with
+`RECOMMENDATION_RULES_PATH` in `.env`. The file is checked when the service starts, and a wrong value stops the
+start with a message naming it (e.g. `'priority.levels' must go from the highest minimum down to 0`).
+
+## 8. Run Incomplete Workflow Check (Sprint 2 – Incomplete Workflow Alerts)
+**POST** `/playbooks/workflow-alerts/run` — Auth: Admin, or a scheduler with the internal service key.
+Same behaviour and response as the Incident service check, for one alert type:
+
+| Alert type | Late when | Sent to |
+|---|---|---|
+| `PENDING_RESPONSE_STEP` | the step could start (every lower step of its playbook is `Completed`) but is still `Pending` `WORKFLOW_PENDING_STEP_MINUTES` (default 1440) later | the assigned user, or every active administrator when nobody is assigned |
+
+A step can start from the later of: when it was added, and when the step before it was completed. A step that
+waits for an earlier step is never late. `response_actions.created_at` (new column) is saved when a step is added;
+steps from before Sprint 2 count from the playbook's creation. Notification title, e.g.
+`Step 1 of playbook 'Account lockout response' is still Pending`.
+Errors: 400 unknown query parameter; 401; 403 Analyst/Auditor/Employee. Side effects: `WORKFLOW_CHECK_RUN` log.
+
+## 9. Retrieve Workflow Alerts (Sprint 2)
+**GET** `/playbooks/workflow-alerts?limit=&offset=` — Auth: Admin, Auditor.
+Response-step alerts sent so far (`item_id` = action id), same fields as the incident list.
+Errors: 400 unknown parameter / bad `limit`/`offset`; 401; 403 Analyst/Employee.

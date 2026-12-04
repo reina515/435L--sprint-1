@@ -1,0 +1,68 @@
+[
+    {
+        "indicator": "203.0.113.66",
+        "kind": "ipv4",
+        "risk": 92,
+        "tags": ["botnet", "ssh-bruteforce"],
+        "first_seen": 1761955200,
+        "last_seen": "2026-11-28T09:15:00Z",
+        "reports": 41,
+        "comment": "Seen scanning SSH ports on many networks (made-up data)"
+    },
+    {
+        "indicator": "198.51.100.23",
+        "kind": "ipv4",
+        "risk": 35,
+        "tags": ["scanner"],
+        "first_seen": 1759276800,
+        "last_seen": "2026-10-02T17:40:00Z",
+        "reports": 3,
+        "comment": "Occasional port scans, no confirmed attacks (made-up data)"
+    },
+    {
+        "indicator": "login-update.example",
+        "kind": "domain",
+        "risk": 81,
+        "tags": ["phishing", "credential-harvesting"],
+        "first_seen": 1763164800,
+        "last_seen": "2026-11-30T08:00:00Z",
+        "reports": 17,
+        "comment": "Fake login page copying a webmail portal (made-up data)"
+    },
+    {
+        "indicator": "44d88612fea8a8f36de82e1278abb02f",
+        "kind": "md5",
+        "risk": 100,
+        "tags": ["eicar", "test-file"],
+        "first_seen": 1704067200,
+        "last_seen": "2026-11-15T12:00:00Z",
+        "reports": 120,
+        "comment": "MD5 of the public EICAR anti-virus test file"
+    },
+    {
+        "indicator": "partly-bad.example",
+        "kind": "domain",
+        "risk": 58,
+        "tags": ["phishing", "<script>alert('feed')</script>", "THIS TAG IS MUCH TOO LONG TO BE A REAL CATEGORY NAME", 42, "Malware"],
+        "first_seen": "not a date",
+        "last_seen": 99999999999,
+        "reports": -5,
+        "comment": "<img src=x onerror=alert('feed')>",
+        "internal_notes": "an extra field the client does not know and must ignore"
+    },
+    {
+        "indicator": "broken-feed.example",
+        "kind": "domain",
+        "risk": "very high",
+        "tags": "phishing",
+        "reports": "many"
+    },
+    {
+        "indicator": "198.51.100.250",
+        "kind": "ipv4",
+        "risk": 70,
+        "tags": ["scanner"],
+        "reports": 5,
+        "behaviour": "slow"
+    }
+]

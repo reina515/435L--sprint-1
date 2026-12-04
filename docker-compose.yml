@@ -1,98 +1,233 @@
-# Sprint II (Hamed Bou Saleh): Asset (5002), Reports (5006) and Vulnerability (5007) services plus the
-# two services they depend on (Users 5001, Audit 5005).
+# Docker Compose (Sprint 2) - starts the services as containers on one network, with the database
+# and the service log files on volumes so they stay when the containers are removed.
 #
-#   docker compose up -d --build        start everything
-#   docker compose ps                   container status, health and port mapping
-#   docker compose logs -f asset        logs of one service
-#   docker compose stop asset && docker compose start asset      stop / restart one container
-#   docker compose down                 stop and remove containers (the data volume is kept)
-#   docker compose down -v              ... and also delete the data volume
+# Run from the project root (needs the .env file made by `python setup_env.py`):
+#   docker compose up --build -d     build the images and start the containers
+#   docker compose ps                list the running containers
+#   docker compose down              stop and remove the containers (the volume and its data stay)
 #
-# Secrets come from the .env file (JWT_SECRET, FERNET_KEY, HMAC_KEY, SERVICE_API_KEY, ...). They are
-# not written into any image or into this file.
+# Hayam Itani: incident-service (5003), threat-service (5004), playbook-service (5009),
+#              threat-feed (5010, mock outside feed for the threat service).
+# Hamed Bou Saleh: asset-service (5002), report-service (5006), vulnerability-service (5007).
+# The other services join the same way: one block each, same network and volume.
 
-x-common: &common
-  env_file: .env
-  restart: unless-stopped
-  networks: [sir-net]
-  volumes:
-    - sir-data:/data          # ONE SQLite database shared by all services, as in Sprint I
-  environment: &common-env
-    HOST: 0.0.0.0
-    DATABASE_PATH: /data/security.db
-    USE_HTTPS: "false"
-    USER_SERVICE_URL: http://users:5001
-    AUDIT_SERVICE_URL: http://audit:5005
-    ASSET_SERVICE_URL: http://asset:5002
-    USER_SERVICE_PORT: "5001"
-    AUDIT_SERVICE_PORT: "5005"
-    ASSET_SERVICE_PORT: "5002"
-    REPORT_SERVICE_PORT: "5006"
-    VULNERABILITY_SERVICE_PORT: "5007"
+name: security-system                                    # prefix of the network and volume names
 
 services:
-  # one-shot job: creates the tables and the four sample accounts in the volume, then exits
-  db-setup:
-    build: { context: ., dockerfile: Dockerfile.base }
-    image: sir-base:sprint2
-    command: ["sh", "-c", "python database/init_db.py && python database/seed.py"]
-    env_file: .env
-    environment: *common-env
-    networks: [sir-net]
-    volumes: ["sir-data:/data"]
+  # one-off job: gives the two volumes to user 10001, so the containers (all run as 10001) can write to them
+  volume-init:
+    image: python:3.12-alpine
+    user: root
+    command: ["sh", "-c", "chown -R 10001:10001 /app/data /app/logs"]
+    volumes:
+      - security-data:/app/data
+      - security-logs:/app/logs
     restart: "no"
 
-  users:
-    image: sir-base:sprint2    # built once by db-setup above (no second build of the same tag)
-    command: ["python", "user_service/app.py"]
-    <<: *common
-    depends_on: { db-setup: { condition: service_completed_successfully } }
-    ports: ["8001:5001"]
-    healthcheck: &hc
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5001/health', timeout=2)"]
-      interval: 10s
-      timeout: 3s
-      retries: 5
-      start_period: 5s
-
-  audit:
-    image: sir-base:sprint2    # built once by db-setup above
-    command: ["python", "audit_service/app.py"]
-    <<: *common
-    depends_on: { db-setup: { condition: service_completed_successfully } }
-    ports: ["8005:5005"]
-    healthcheck:
-      <<: *hc
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5005/health', timeout=2)"]
-
-  asset:
-    build: { context: ., dockerfile: asset_service/Dockerfile }
-    image: asset-service:sprint2
-    <<: *common
+  # one-off job (Hamed Bou Saleh): creates the tables and the test accounts on the volume, then exits
+  db-setup:
+    build:
+      context: .
+      dockerfile: Dockerfile.base
+    image: db-setup
+    container_name: db-setup
+    user: "10001:10001"
+    command: ["sh", "-c", "python database/init_db.py && python database/seed.py"]
+    env_file: .env
+    environment:
+      HOST: 0.0.0.0
+      DATABASE_PATH: /app/data/security.db
+      USER_SERVICE_URL: http://user-service:5001
+      AUDIT_SERVICE_URL: http://audit-service:5005
+      NOTIFICATION_SERVICE_URL: http://notification-service:5008
+    volumes:
+      - security-data:/app/data
+      - security-logs:/app/logs
+    networks:
+      - security-network
     depends_on:
-      users: { condition: service_healthy }
-      audit: { condition: service_healthy }
-    ports: ["8002:5002"]       # host 8002 -> container 5002
+      volume-init:
+        condition: service_completed_successfully
+    restart: "no"
 
-  vulnerability:
-    build: { context: ., dockerfile: vulnerability_service/Dockerfile }
-    image: vulnerability-service:sprint2
-    <<: *common
+  incident-service:
+    build:
+      context: .
+      dockerfile: incident_service/Dockerfile
+    image: incident-service
+    container_name: incident-service
+    user: "10001:10001"
     depends_on:
-      asset: { condition: service_healthy }
-    ports: ["8007:5007"]       # host 8007 -> container 5007
+      volume-init:
+        condition: service_completed_successfully
+      db-setup:
+        condition: service_completed_successfully
+    env_file: .env                                       # secrets are read at run time, not built into the image
+    environment:
+      HOST: 0.0.0.0                                      # listen on the container's network, not only inside it
+      DATABASE_PATH: /app/data/security.db               # on the security-data volume
+      USER_SERVICE_URL: http://user-service:5001         # other services are reached by their container name
+      AUDIT_SERVICE_URL: http://audit-service:5005
+      NOTIFICATION_SERVICE_URL: http://notification-service:5008
+    ports:
+      - "5003:5003"
+    volumes:
+      - security-data:/app/data
+      - security-logs:/app/logs                          # service log files (security events)
+    networks:
+      - security-network
 
-  report:
-    build: { context: ., dockerfile: report_service/Dockerfile }
-    image: report-service:sprint2
-    <<: *common
+  threat-service:
+    build:
+      context: .
+      dockerfile: threat_service/Dockerfile
+    image: threat-service
+    container_name: threat-service
+    user: "10001:10001"
     depends_on:
-      audit: { condition: service_healthy }
-    ports: ["8006:5006"]       # host 8006 -> container 5006
+      volume-init:
+        condition: service_completed_successfully
+      db-setup:
+        condition: service_completed_successfully
+    env_file: .env
+    environment:
+      HOST: 0.0.0.0
+      DATABASE_PATH: /app/data/security.db
+      USER_SERVICE_URL: http://user-service:5001
+      AUDIT_SERVICE_URL: http://audit-service:5005
+      NOTIFICATION_SERVICE_URL: http://notification-service:5008
+      THREAT_FEED_URL: http://threat-feed:5010               # Sprint 2: outside feed (the mock below)
+    ports:
+      - "5004:5004"
+    volumes:
+      - security-data:/app/data
+      - security-logs:/app/logs
+    networks:
+      - security-network
+
+  # Sprint 2 (Hayam Itani): mock outside threat-intelligence feed with made-up data, no secrets
+  threat-feed:
+    build:
+      context: .
+      dockerfile: mock_threat_feed/Dockerfile
+    image: threat-feed
+    container_name: threat-feed
+    environment:
+      HOST: 0.0.0.0
+    ports:
+      - "5010:5010"
+    networks:
+      - security-network
+
+  playbook-service:
+    build:
+      context: .
+      dockerfile: playbook_service/Dockerfile
+    image: playbook-service
+    container_name: playbook-service
+    user: "10001:10001"
+    depends_on:
+      volume-init:
+        condition: service_completed_successfully
+      db-setup:
+        condition: service_completed_successfully
+    env_file: .env
+    environment:
+      HOST: 0.0.0.0
+      DATABASE_PATH: /app/data/security.db
+      USER_SERVICE_URL: http://user-service:5001
+      AUDIT_SERVICE_URL: http://audit-service:5005
+      NOTIFICATION_SERVICE_URL: http://notification-service:5008
+    ports:
+      - "5009:5009"
+    volumes:
+      - security-data:/app/data
+      - security-logs:/app/logs
+    networks:
+      - security-network
+  # Sprint 2 (Hamed Bou Saleh): asset, report and vulnerability services
+  asset-service:
+    build:
+      context: .
+      dockerfile: asset_service/Dockerfile
+    image: asset-service
+    container_name: asset-service
+    user: "10001:10001"
+    depends_on:
+      volume-init:
+        condition: service_completed_successfully
+      db-setup:
+        condition: service_completed_successfully
+    env_file: .env
+    environment:
+      HOST: 0.0.0.0
+      DATABASE_PATH: /app/data/security.db
+      USER_SERVICE_URL: http://user-service:5001
+      AUDIT_SERVICE_URL: http://audit-service:5005
+    ports:
+      - "5002:5002"
+    volumes:
+      - security-data:/app/data
+      - security-logs:/app/logs
+    networks:
+      - security-network
+
+  report-service:
+    build:
+      context: .
+      dockerfile: report_service/Dockerfile
+    image: report-service
+    container_name: report-service
+    user: "10001:10001"
+    depends_on:
+      volume-init:
+        condition: service_completed_successfully
+      db-setup:
+        condition: service_completed_successfully
+    env_file: .env
+    environment:
+      HOST: 0.0.0.0
+      DATABASE_PATH: /app/data/security.db
+      USER_SERVICE_URL: http://user-service:5001
+      AUDIT_SERVICE_URL: http://audit-service:5005
+    ports:
+      - "5006:5006"
+    volumes:
+      - security-data:/app/data
+      - security-logs:/app/logs
+    networks:
+      - security-network
+
+  vulnerability-service:
+    build:
+      context: .
+      dockerfile: vulnerability_service/Dockerfile
+    image: vulnerability-service
+    container_name: vulnerability-service
+    user: "10001:10001"
+    depends_on:
+      volume-init:
+        condition: service_completed_successfully
+      db-setup:
+        condition: service_completed_successfully
+    env_file: .env
+    environment:
+      HOST: 0.0.0.0
+      DATABASE_PATH: /app/data/security.db
+      USER_SERVICE_URL: http://user-service:5001
+      AUDIT_SERVICE_URL: http://audit-service:5005
+      ASSET_SERVICE_URL: http://asset-service:5002
+    ports:
+      - "5007:5007"
+    volumes:
+      - security-data:/app/data
+      - security-logs:/app/logs
+    networks:
+      - security-network
 
 networks:
-  sir-net:
-    driver: bridge
+  security-network:
 
 volumes:
-  sir-data:
+  security-data:
+  security-logs:

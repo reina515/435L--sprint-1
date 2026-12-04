@@ -1,8 +1,16 @@
-# build, test and profiling tools used by the Sprint II Makefiles (not needed at runtime)
-coverage==7.18.0
-line_profiler==5.1.0
-memory-profiler==0.61.0
-psutil==7.2.2
+# Development tools (Sprint 2). Runtime dependencies stay in requirements.txt.
+#   pip install -r requirements.txt -r requirements-dev.txt
+# PyBuilder also installs its own packaging plugins (build, setuptools>=76, twine, pypandoc) on first run.
+
+# build automation
 pybuilder==0.13.25
+
+# automated testing and coverage
 pytest==9.2.0
 pytest-cov==7.1.0
+coverage==7.18.0
+
+# profiling (profiling/, same tools as Lab 9 - cProfile comes with Python)
+line_profiler==5.1.0
+memory_profiler==0.61.0
+psutil==7.2.2

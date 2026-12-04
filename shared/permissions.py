@@ -46,6 +46,7 @@ PERMISSIONS = {
     "threats:search":          {ADMIN: ALL, AUDITOR: ALL, ANALYST: ALL},
     "threats:update":          {ADMIN: ALL},
     "threats:delete":          {ADMIN: ALL},
+    "threats:enrich":          {ADMIN: ALL, ANALYST: ALL},   # Sprint 2: External Threat-Intelligence Feed
 
     # ---------------- Service 9: Playbooks and Response----------------
     "playbooks:create":        {ADMIN: ALL},
@@ -54,6 +55,10 @@ PERMISSIONS = {
     "playbooks:add_action":        {ADMIN: ALL, ANALYST: ALL},
     "actions:update_status":        {ADMIN: ALL, ANALYST: ALL},
     "playbooks:delete":        {ADMIN: ALL},
+    "playbooks:recommend":     {ADMIN: ALL, ANALYST: OWN},   # Sprint 2: Security Response Recommendation
+    # Sprint 2: Incomplete Workflow Alerts (Incident and Playbook services)
+    "workflow_alerts:run":     {ADMIN: ALL},
+    "workflow_alerts:list":    {ADMIN: ALL, AUDITOR: ALL},
 
     # ---------------- Service 2: Asset Management ----------------
     "assets:create":           {ADMIN: ALL},

@@ -1,0 +1,10 @@
+# coverage for: python -m coverage run -m unittest discover
+# measure this folder's scripts and the Incident Management Service code
+[run]
+include =
+    profiler.py
+    test_profiler.py
+    */incident_service/*
+omit =
+    */incident_service/tests/*
+    */incident_service/build.py
